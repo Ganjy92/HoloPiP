@@ -29,9 +29,29 @@ tablet o un pannello del simpit. Dalla stessa pagina si possono inviare al gioco
 | **Quantum drive** | stato, destinazione, ETA, distanza, spool, calibrazione |
 | **Weapons** | gruppo attivo, stato di ogni arma, flare e chaff |
 | **Power** | stato dei gruppi di alimentazione |
-| **Commands** | elenco delle azioni attivabili, con filtro; *Shift+clic* tiene premute quelle "holdable" |
+| **Commands** | azioni attivabili, come elenco con filtro o come pagine PiP per categoria (vedi sotto) |
 | **Event log** | spawn, morte, a terra, entrata e uscita dal sedile |
 | **System / Network** | FPS, frame time, GPU, VRAM, ping, perdita pacchetti, banda, prestazioni del server, shard |
+
+### Pannello Commands
+
+Il pulsante ▦ nell'intestazione del pannello, o il tasto <kbd>V</kbd>, alterna due viste:
+
+- **Elenco:** tutte le azioni raggruppate per categoria, con filtro. *Shift+clic* tiene premute per 1,5 s quelle
+  "holdable".
+- **PiP:** una categoria per pagina, come nei pannelli in gioco. La pagina ricorda l'ultima vista usata.
+
+![Pannello Commands in vista PiP](docs/img/commands-pip.jpg)
+
+| Nella vista PiP | Tastiera | Touch / mouse |
+|---|---|---|
+| cambiare categoria | <kbd>Q</kbd> / <kbd>E</kbd> (oppure <kbd>PagSu</kbd> / <kbd>PagGiù</kbd>, <kbd>[</kbd> / <kbd>]</kbd>) | swipe a sinistra/destra, frecce ◀ ▶ o le schede delle categorie |
+| scegliere un comando | frecce, <kbd>Home</kbd> / <kbd>Fine</kbd> | — |
+| eseguirlo | <kbd>Invio</kbd> o <kbd>Spazio</kbd> | tocco o clic sul riquadro |
+| tenerlo premuto (solo holdable) | <kbd>Shift</kbd>+<kbd>Invio</kbd> | pressione lunga (0,5 s) |
+
+Il riquadro lampeggia di verde quando il gioco accetta il comando e di rosso quando lo rifiuta. I tasti agiscono
+solo sulla pagina della dashboard, non sul gioco, e vengono ignorati mentre scrivi nel filtro.
 
 ## Avvio rapido (demo)
 

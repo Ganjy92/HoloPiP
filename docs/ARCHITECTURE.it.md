@@ -74,7 +74,8 @@ per tenere aperta la connessione.
   `vehicle` quando si è a piedi) azzerano il pannello.
 - Il contratto tracciato arriva completo una sola volta per revisione, quindi `app.js` tiene in cache l'ultimo
   `details` ricevuto.
-- Il pannello comandi raggruppa le azioni per `category`.
+- Il pannello comandi raggruppa le azioni per `category`, come elenco o come pagine PiP (una categoria per
+  pagina, con navigazione da tastiera e swipe). La vista scelta resta salvata in `localStorage` come `holopip.actView`.
 - Se non arrivano frame da più di 2 secondi, o la connessione è persa, compare il banner **NO SIGNAL**.
 
 ### Tema

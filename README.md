@@ -25,9 +25,28 @@ From the same page you can send the game its non-combat commands (landing gear, 
 | **Quantum drive** | state, destination, ETA, distance, spool, calibration |
 | **Weapons** | active group, status of each weapon, flares and chaff |
 | **Power** | status of each power group |
-| **Commands** | the actions you can trigger, grouped by category, with a filter; *Shift+click* holds the "holdable" ones |
+| **Commands** | the actions you can trigger, as a filterable list or as PiP pages by category (see below) |
 | **Event log** | spawn, death, downed, entering and leaving a seat |
 | **System / Network** | FPS, frame time, GPU, VRAM, ping, packet loss, bandwidth, server performance, shard |
+
+### Commands panel
+
+The ▦ button in the panel header, or the <kbd>V</kbd> key, switches between two views:
+
+- **List:** every action grouped by category, with a filter. *Shift+click* holds the "holdable" ones for 1.5 s.
+- **PiP:** one category per page, as on the in-game panels. The page remembers which view you used last.
+
+![Commands panel in PiP view](docs/img/commands-pip.jpg)
+
+| In the PiP view | Keyboard | Touch / mouse |
+|---|---|---|
+| change category | <kbd>Q</kbd> / <kbd>E</kbd> (or <kbd>PgUp</kbd> / <kbd>PgDn</kbd>, <kbd>[</kbd> / <kbd>]</kbd>) | swipe left/right, ◀ ▶ arrows or the category tabs |
+| select a command | arrow keys, <kbd>Home</kbd> / <kbd>End</kbd> | — |
+| run it | <kbd>Enter</kbd> or <kbd>Space</kbd> | tap or click the tile |
+| hold it (holdable only) | <kbd>Shift</kbd>+<kbd>Enter</kbd> | long press (0.5 s) |
+
+The tile flashes green when the game accepts the command and red when it refuses it. The keys only act on the
+dashboard page, not on the game, and they are ignored while you type in the filter.
 
 ## Quick start (demo)
 

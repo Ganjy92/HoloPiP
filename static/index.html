@@ -192,10 +192,35 @@
 
           <div class="col-xl-12 col-lg-6">
             <section class="pip" data-title="ACTIONS">
-              <header class="pip-h"><span>COMMANDS</span><button id="act-refresh" class="btn-pip btn-sm">↻</button></header>
+              <header class="pip-h"><span>COMMANDS</span>
+                <span class="d-flex gap-1">
+                  <button id="act-view" class="btn-pip btn-sm" title="Switch view (V)">▦</button>
+                  <button id="act-refresh" class="btn-pip btn-sm" title="Reload actions">↻</button>
+                </span>
+              </header>
               <div class="pip-b">
-                <input id="act-filter" class="form-control form-control-sm pip-input mb-2" placeholder="filtra azioni…">
-                <div id="actions" class="actions"></div>
+                <!-- vista elenco: tutte le azioni, con filtro -->
+                <div id="act-list-view">
+                  <input id="act-filter" class="form-control form-control-sm pip-input mb-2" placeholder="filtra azioni…">
+                  <div id="actions" class="actions"></div>
+                </div>
+                <!-- vista PiP: una categoria per pagina, navigabile da tastiera e swipe -->
+                <div id="act-pip-view" class="ap d-none">
+                  <div id="ap-cats" class="ap-cats"></div>
+                  <div class="ap-head">
+                    <button class="ap-arrow" data-d="-1" title="Previous category (Q)">◀</button>
+                    <div class="ap-title"><span id="ap-cat-name">—</span> <span id="ap-cat-idx" class="dim"></span></div>
+                    <button class="ap-arrow" data-d="1" title="Next category (E)">▶</button>
+                  </div>
+                  <div id="ap-grid" class="ap-grid"></div>
+                  <div class="ap-keys">
+                    <span><kbd>Q</kbd><kbd>E</kbd> category</span>
+                    <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> select</span>
+                    <span><kbd>⏎</kbd> run</span>
+                    <span><kbd>⇧</kbd><kbd>⏎</kbd> hold</span>
+                    <span><kbd>V</kbd> view</span>
+                  </div>
+                </div>
                 <div id="act-result" class="lbl mt-2"></div>
               </div>
             </section>

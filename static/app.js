@@ -366,7 +366,29 @@ async function loadActions() {
     if (r.error) setText("act-result", r.error);
   } catch (e) { setText("act-result", String(e)); }
   drawActions();
+  drawPip();
 }
+
+const prettyAction = (n) => n.replace(/^v_/, "").replace(/_/g, " ").toUpperCase();
+const prettyCat = (c) => (c || "other").replace(/_/g, " ").toUpperCase();
+
+// Invia un'azione al gioco. Usata da entrambe le viste; `el` riceve il lampo ok/errore.
+async function fireAction(name, hold, el) {
+  const body = { action_name: name };
+  if (hold) body.hold_ms = 1500;
+  let ok = false;
+  try {
+    const r = await fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((x) => x.json());
+    ok = /_OK$/.test(r.status || "");
+    setText("act-result", `${name}${hold ? " (hold)" : ""} → ${enumShort(r.status, "TRIGGER_GAME_ACTION_STATUS_")} ${r.message || ""}`);
+  } catch (e) { setText("act-result", `${name} → ${e}`); }
+  if (el) {
+    el.classList.remove("fired-ok", "fired-err"); void el.offsetWidth;   // riavvia l'animazione
+    el.classList.add(ok ? "fired-ok" : "fired-err");
+  }
+}
+
+// ---- vista elenco
 function drawActions() {
   const q = $("act-filter").value.toLowerCase();
   const list = allActions.filter((a) => !q || a.action_name.toLowerCase().includes(q) || (a.category || "").toLowerCase().includes(q));
@@ -381,14 +403,158 @@ function drawActions() {
 }
 $("act-filter").addEventListener("input", drawActions);
 $("act-refresh").addEventListener("click", loadActions);
-$("actions").addEventListener("click", async (ev) => {
+$("actions").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-a]");
-  if (!b) return;
-  const body = { action_name: b.dataset.a };
-  if (b.dataset.h === "1" && ev.shiftKey) body.hold_ms = 1500;
-  const r = await fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((x) => x.json());
-  setText("act-result", `${body.action_name} → ${enumShort(r.status, "TRIGGER_GAME_ACTION_STATUS_")} ${r.message || ""}`);
+  if (b) fireAction(b.dataset.a, b.dataset.h === "1" && ev.shiftKey, b);
 });
+
+// ---- vista PiP: una categoria per pagina, come i pannelli in gioco
+const pip = { cats: [], groups: {}, cat: 0, sel: {} };   // sel: indice selezionato per categoria
+let actView = localStorage.getItem("holopip.actView") === "pip" ? "pip" : "list";
+
+function setActView(v) {
+  actView = v;
+  localStorage.setItem("holopip.actView", v);
+  $("act-list-view").classList.toggle("d-none", v === "pip");
+  $("act-pip-view").classList.toggle("d-none", v !== "pip");
+  $("act-view").textContent = v === "pip" ? "≡" : "▦";
+  $("act-view").title = v === "pip" ? "List view (V)" : "PiP view (V)";
+  if (v === "pip") drawPip();
+}
+
+function drawPip() {
+  pip.groups = {};
+  for (const a of allActions) (pip.groups[a.category || "other"] ||= []).push(a);
+  pip.cats = Object.keys(pip.groups).sort();
+  pip.cat = Math.min(pip.cat, Math.max(0, pip.cats.length - 1));
+  $("ap-cats").innerHTML = pip.cats.map((c, i) =>
+    `<button class="ap-cat" data-i="${i}">${esc(prettyCat(c))}</button>`).join("");
+  drawPipPage();
+}
+
+function drawPipPage() {
+  const c = pip.cats[pip.cat];
+  const grid = $("ap-grid");
+  if (!c) {
+    setText("ap-cat-name", "—"); setText("ap-cat-idx", "");
+    grid.innerHTML = '<span class="dim small">nessuna azione (attiva “Game Telemetry Actions”)</span>';
+    return;
+  }
+  const list = pip.groups[c];
+  const sel = Math.min(pip.sel[c] ?? 0, list.length - 1);
+  pip.sel[c] = sel;
+  setText("ap-cat-name", prettyCat(c));
+  setText("ap-cat-idx", `${pip.cat + 1}/${pip.cats.length}`);
+  document.querySelectorAll("#ap-cats .ap-cat").forEach((b, i) => b.classList.toggle("on", i === pip.cat));
+  grid.innerHTML = list.map((a, i) =>
+    `<button class="ap-tile ${a.holdable ? "hold" : ""} ${i === sel ? "sel" : ""}" data-i="${i}" title="${esc(a.action_name)}">` +
+    `<span class="ap-n">${String(i + 1).padStart(2, "0")}</span><span class="ap-l">${esc(prettyAction(a.action_name))}</span>` +
+    `${a.holdable ? '<span class="ap-h">HOLD</span>' : ""}</button>`).join("");
+  grid.scrollTop = 0;
+  keepVisible();
+  const tab = document.querySelector("#ap-cats .ap-cat.on");
+  if (tab) { const s = $("ap-cats"); s.scrollLeft = tab.offsetLeft - s.clientWidth / 2 + tab.offsetWidth / 2; }
+}
+
+// scorre solo la griglia (non la pagina) per tenere visibile il riquadro selezionato
+function keepVisible() {
+  const grid = $("ap-grid"), t = grid.querySelector(".ap-tile.sel");
+  if (!t) return;
+  if (t.offsetTop < grid.scrollTop) grid.scrollTop = t.offsetTop - 4;
+  else if (t.offsetTop + t.offsetHeight > grid.scrollTop + grid.clientHeight) grid.scrollTop = t.offsetTop + t.offsetHeight - grid.clientHeight + 4;
+}
+
+function pipCat(d) {
+  if (!pip.cats.length) return;
+  pip.cat = (pip.cat + d + pip.cats.length) % pip.cats.length;
+  drawPipPage();
+}
+
+function pipSelect(i) {
+  const c = pip.cats[pip.cat];
+  if (!c) return;
+  const n = pip.groups[c].length;
+  pip.sel[c] = Math.max(0, Math.min(n - 1, i));
+  document.querySelectorAll("#ap-grid .ap-tile").forEach((t, k) => t.classList.toggle("sel", k === pip.sel[c]));
+  keepVisible();
+}
+
+function pipFire(hold) {
+  const c = pip.cats[pip.cat];
+  if (!c) return;
+  const i = pip.sel[c] ?? 0, a = pip.groups[c][i];
+  if (a) fireAction(a.action_name, hold && a.holdable, $("ap-grid").children[i]);
+}
+
+const gridCols = () => getComputedStyle($("ap-grid")).gridTemplateColumns.split(" ").length || 1;
+
+$("act-view").addEventListener("click", () => setActView(actView === "pip" ? "list" : "pip"));
+$("ap-cats").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".ap-cat");
+  if (b) { pip.cat = +b.dataset.i; drawPipPage(); }
+});
+document.querySelectorAll(".ap-arrow").forEach((b) => b.addEventListener("click", () => pipCat(+b.dataset.d)));
+
+// clic / tocco su un riquadro: lo seleziona e lo esegue; pressione lunga (0,5 s) = hold
+let press = null;
+$("ap-grid").addEventListener("pointerdown", (ev) => {
+  const t = ev.target.closest(".ap-tile");
+  if (!t) return;
+  pipSelect(+t.dataset.i);
+  press = { t, long: false, timer: setTimeout(() => {
+    if (!t.classList.contains("hold")) return;
+    press.long = true; pipFire(true);
+  }, 500) };
+});
+const endPress = () => { if (press) clearTimeout(press.timer); };
+$("ap-grid").addEventListener("pointerup", endPress);
+$("ap-grid").addEventListener("pointerleave", endPress);
+$("ap-grid").addEventListener("pointercancel", endPress);
+$("ap-grid").addEventListener("click", (ev) => {
+  const t = ev.target.closest(".ap-tile");
+  if (!t) return;
+  if (press && press.t === t && press.long) { press = null; return; }   // già inviato come hold
+  press = null;
+  pipFire(ev.shiftKey);
+});
+$("ap-grid").addEventListener("contextmenu", (ev) => ev.preventDefault());   // niente menu sulla pressione lunga
+
+// swipe orizzontale sul pannello = cambio categoria (iPad)
+let swipe = null;
+$("act-pip-view").addEventListener("touchstart", (ev) => {
+  const p = ev.touches[0]; swipe = { x: p.clientX, y: p.clientY };
+}, { passive: true });
+$("act-pip-view").addEventListener("touchend", (ev) => {
+  if (!swipe) return;
+  const p = ev.changedTouches[0], dx = p.clientX - swipe.x, dy = p.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) pipCat(dx < 0 ? 1 : -1);
+});
+
+// tastiera, come nei menu del gioco. Non interferisce mentre si scrive nel filtro.
+document.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+  const k = ev.key;
+  if (k === "v" || k === "V") { setActView(actView === "pip" ? "list" : "pip"); ev.preventDefault(); return; }
+  if (actView !== "pip") return;
+  const c = pip.cats[pip.cat], cur = c ? pip.sel[c] ?? 0 : 0, cols = gridCols();
+  const keys = {
+    q: () => pipCat(-1), Q: () => pipCat(-1), PageUp: () => pipCat(-1), "[": () => pipCat(-1),
+    e: () => pipCat(1), E: () => pipCat(1), PageDown: () => pipCat(1), "]": () => pipCat(1),
+    ArrowLeft: () => pipSelect(cur - 1), ArrowRight: () => pipSelect(cur + 1),
+    // su/giù cambiano riga solo se la riga esiste (come nei menu del gioco)
+    ArrowUp: () => { if (cur - cols >= 0) pipSelect(cur - cols); },
+    ArrowDown: () => {
+      const n = c ? pip.groups[c].length : 0;
+      if (Math.floor(cur / cols) < Math.floor((n - 1) / cols)) pipSelect(Math.min(cur + cols, n - 1));
+    },
+    Home: () => pipSelect(0), End: () => pipSelect(1e9),
+    Enter: () => pipFire(ev.shiftKey), " ": () => pipFire(ev.shiftKey),
+  };
+  if (keys[k]) { ev.preventDefault(); if (!ev.repeat || k.startsWith("Arrow")) keys[k](); }
+});
+setActView(actView);
 
 connect();
 loadActions();

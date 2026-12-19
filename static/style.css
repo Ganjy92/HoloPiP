@@ -180,6 +180,70 @@ body {
 .btn-pip.hold { border-color: var(--amber); color: var(--amber); }
 .pip-input { background: rgba(0,0,0,.4) !important; border: 1px solid var(--holo-dim) !important; color: var(--txt) !important; font-family: var(--mono); border-radius: 0; }
 
+/* ---------- Commands: vista PiP a pagine per categoria ---------- */
+.ap { user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.ap-cats {
+  display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin-bottom: .4rem;
+  border-bottom: 1px solid rgba(79,216,255,.2);
+}
+.ap-cats::-webkit-scrollbar { display: none; }
+.ap-cat {
+  flex: 0 0 auto; background: none; border: 0; border-bottom: 2px solid transparent;
+  font-family: var(--mono); font-size: .62rem; letter-spacing: .1em; color: var(--holo-dim);
+  padding: .2rem .45rem;
+}
+.ap-cat:hover { color: var(--holo); }
+.ap-cat.on { color: var(--holo); border-bottom-color: var(--holo); text-shadow: 0 0 6px rgba(79,216,255,.7); }
+.ap-head { display: flex; align-items: center; gap: .4rem; margin-bottom: .45rem; }
+.ap-title {
+  flex: 1; text-align: center; font-weight: 700; font-size: 1.05rem; letter-spacing: .22em; color: var(--holo);
+  text-shadow: 0 0 8px rgba(79,216,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ap-title .dim { font-family: var(--mono); font-size: .7rem; letter-spacing: .05em; }
+.ap-arrow {
+  background: var(--holo-faint); border: 1px solid var(--holo-dim); color: var(--holo);
+  width: 2rem; height: 1.7rem; font-size: .75rem; line-height: 1;
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+.ap-arrow:hover { background: var(--holo); color: var(--bg); }
+.ap-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 5px;
+  max-height: 252px; overflow-y: auto; padding: 2px 4px 2px 2px; position: relative;
+}
+.ap-tile {
+  position: relative; display: flex; align-items: center; gap: .45rem; min-height: 2.6rem; text-align: left;
+  background: rgba(79,216,255,.05); border: 1px solid rgba(79,216,255,.22); color: var(--txt);
+  padding: .3rem .5rem; font-weight: 600; font-size: .78rem; letter-spacing: .08em; line-height: 1.1;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: background .12s, border-color .12s;
+}
+.ap-tile .ap-n { font-family: var(--mono); font-size: .62rem; color: var(--holo-dim); }
+.ap-tile .ap-l { flex: 1; overflow-wrap: anywhere; }
+.ap-tile .ap-h { font-family: var(--mono); font-size: .55rem; color: var(--amber); border: 1px solid var(--amber); padding: 0 .2rem; }
+.ap-tile:hover { border-color: var(--holo-dim); background: rgba(79,216,255,.1); }
+.ap-tile.sel {
+  border-color: var(--holo); background: rgba(79,216,255,.16); color: #fff;
+  box-shadow: inset 3px 0 0 var(--holo), inset 0 0 14px rgba(79,216,255,.25);
+}
+.ap-tile.sel .ap-n { color: var(--holo); }
+.ap-tile.sel::after {        /* cursore lampeggiante a destra del riquadro selezionato */
+  content: "◂"; color: var(--holo); font-size: .7rem; animation: blink 1s steps(2) infinite;
+}
+.ap-tile.hold.sel { box-shadow: inset 3px 0 0 var(--amber), inset 0 0 14px rgba(255,179,71,.2); }
+.fired-ok  { animation: fire-ok .7s ease-out; }
+.fired-err { animation: fire-err .9s ease-out; }
+@keyframes fire-ok  { 0% { background: var(--green); color: var(--bg); box-shadow: 0 0 16px var(--green); } }
+@keyframes fire-err { 0%, 40% { background: var(--red); color: var(--bg); box-shadow: 0 0 16px var(--red); } }
+.ap-keys {
+  display: flex; flex-wrap: wrap; gap: .25rem .8rem; margin-top: .5rem; padding-top: .35rem;
+  border-top: 1px dashed rgba(79,216,255,.18); font-family: var(--mono); font-size: .6rem; color: var(--holo-dim);
+}
+.ap-keys kbd {
+  background: none; border: 1px solid var(--holo-dim); color: var(--holo); border-radius: 0;
+  padding: 0 .25rem; margin-right: 2px; font-size: .6rem; box-shadow: none;
+}
+@media (hover: none) { .ap-keys { display: none; } }   /* su tablet senza tastiera le scorciatoie non servono */
+
 /* events */
 .events { list-style: none; padding: 0; margin: 0; max-height: 160px; overflow-y: auto; font-family: var(--mono); font-size: .82rem; }
 .events li { padding: .15rem 0; border-bottom: 1px dashed rgba(79,216,255,.12); }

@@ -72,7 +72,8 @@ Each SSE connection takes one thread; when no frames arrive, the server sends a 
 - Each panel has its own `renderX(part_of_frame)` function. Parts missing from the frame (for example
   `vehicle` while on foot) reset the panel.
 - The tracked contract arrives in full only once per revision, so `app.js` caches the last `details` it received.
-- The commands panel groups actions by their `category`.
+- The commands panel groups actions by their `category`, as a list or as PiP pages (one category per page,
+  keyboard and swipe navigation). The chosen view is saved in `localStorage` under `holopip.actView`.
 - When no frame has arrived for more than 2 seconds, or the connection is lost, the **NO SIGNAL** banner appears.
 
 ### Theme
