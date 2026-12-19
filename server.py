@@ -1,6 +1,6 @@
 """
-SC Telemetry PiP server
------------------------
+HoloPiP server
+--------------
 Piccolo server locale che si collega al servizio Game Telemetry di Star Citizen
 (gRPC, 127.0.0.1:2942, Alpha 5.0 / SDK 5.0.x) e ripubblica i frame al browser
 tramite Server-Sent Events, insieme a un frontend Bootstrap in stile PiP/MFD.
@@ -576,7 +576,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main() -> None:
     global SOURCE
-    ap = argparse.ArgumentParser(description="Star Citizen Telemetry PiP server")
+    ap = argparse.ArgumentParser(description="HoloPiP: local telemetry dashboard for Star Citizen (unofficial)")
     ap.add_argument("--demo", action="store_true", help="usa dati simulati")
     ap.add_argument("--endpoint", default="127.0.0.1:2942", help="host:porta del gioco")
     ap.add_argument("--passphrase", default=os.environ.get("SC_TELEMETRY_PASSPHRASE", ""),

@@ -1,4 +1,4 @@
-# StarCitizen-PyDeck
+# HoloPiP
 
 **English** · [Italiano](README.it.md)
 
@@ -89,7 +89,7 @@ Open <http://127.0.0.1:8642>. The top bar shows **DEMO · LINKED**.
 
 > **Windows and long paths.** If `import grpc` fails with *"The filename or extension is too long"*, the
 > project or its Python environment sits in a path that is too long. Move it to a folder closer to the drive
-> root, for example `C:\dev\StarCitizen-PyDeck`.
+> root, for example `C:\dev\HoloPiP`.
 
 ### Options
 
@@ -188,7 +188,7 @@ Each document is also available in Italian (`*.it.md`).
 ## Support
 
 Report bugs or ask questions by opening an
-[issue on GitHub](https://github.com/Ganjy92/StarCitizen-PyDeck/issues). Don't paste your passphrase, or
+[issue on GitHub](https://github.com/Ganjy92/HoloPiP/issues). Don't paste your passphrase, or
 screenshots that show it.
 
 ## Security and acceptable use
