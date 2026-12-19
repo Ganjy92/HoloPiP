@@ -168,7 +168,8 @@ body {
 .power { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
 
 /* actions */
-.actions { display: flex; flex-wrap: wrap; gap: .35rem; max-height: 220px; overflow-y: auto; }
+.actions { display: flex; flex-direction: column; gap: .6rem; max-height: 320px; overflow-y: auto; padding-right: 4px; }
+.act-group .lbl { margin-bottom: .25rem; border-bottom: 1px solid rgba(79,216,255,.15); }
 .btn-pip {
   font-family: var(--mono); font-size: .72rem; letter-spacing: .06em;
   background: rgba(79,216,255,.08); color: var(--holo); border: 1px solid var(--holo-dim);

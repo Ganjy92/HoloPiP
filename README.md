@@ -66,20 +66,35 @@ Apri <http://127.0.0.1:8642>. In alto a sinistra compare **DEMO · LINKED**.
    server.game.telemetry.debug.displayinfo = 1
    ```
 
-4. **Avvia il server**
+4. **Salva la passphrase** nel file `.passphrase` accanto a `server.py`, sulla prima riga.
+   Le righe che iniziano con `#` sono ignorate. Il file è escluso da git.
+
+   Il server rilegge il file a ogni riconnessione: se rigeneri la passphrase in gioco, aggiorna il file e
+   salvalo, senza riavviare nulla.
+
+5. **Avvia il server**
 
    ```powershell
-   python server.py --passphrase LaTuaPassphrase
+   python server.py
    ```
 
-   oppure usa la variabile d'ambiente `SC_TELEMETRY_PASSPHRASE`. Ora in alto compare **LIVE · LINKED**.
+   Ora in alto compare **LIVE · LINKED**.
+
+   In alternativa puoi passare la passphrase con `--passphrase` o con la variabile d'ambiente
+   `SC_TELEMETRY_PASSPHRASE`, che hanno la precedenza sul file. Il file però è più sicuro: la passphrase non
+   finisce nella cronologia della shell.
+
+> **Windows e percorsi lunghi.** Se `import grpc` fallisce con *"Nome del file o estensione troppo lunga"*,
+> il progetto o il suo ambiente Python stanno in un percorso troppo lungo. Spostali in una cartella più vicina
+> alla radice, per esempio `C:\dev\StarCitizen-PyDeck`.
 
 ### Opzioni
 
 | Opzione | Default | |
 |---|---|---|
 | `--demo` | off | dati simulati, nessun gioco né dipendenze |
-| `--passphrase` | `$SC_TELEMETRY_PASSPHRASE` | passphrase mostrata nelle opzioni del gioco |
+| `--passphrase-file` | `.passphrase` | file con la passphrase nella prima riga |
+| `--passphrase` | `$SC_TELEMETRY_PASSPHRASE` | passphrase da riga di comando; ha la precedenza sul file |
 | `--endpoint` | `127.0.0.1:2942` | indirizzo del servizio di telemetria |
 | `--host` | `127.0.0.1` | interfaccia della pagina web; `0.0.0.0` per aprirla da un tablet in LAN |
 | `--port` | `8642` | porta della pagina web |
@@ -89,7 +104,7 @@ Apri <http://127.0.0.1:8642>. In alto a sinistra compare **DEMO · LINKED**.
 | Messaggio | Causa e soluzione |
 |---|---|
 | `UNAVAILABLE: gioco non avviato o Game Telemetry = No` | Il gioco è chiuso, la telemetria è spenta oppure un firewall blocca la porta 2942 in locale. |
-| `UNAUTHENTICATED: passphrase errata o rigenerata` | Copia di nuovo la passphrase: se la rigeneri in gioco, quella vecchia smette di funzionare. |
+| `UNAUTHENTICATED: passphrase errata o rigenerata` | Copia di nuovo la passphrase nel file `.passphrase`: se la rigeneri in gioco, quella vecchia smette di funzionare. Il server si ricollega da solo. |
 | `RESOURCE_EXHAUSTED` | Troppi tentativi con una passphrase sbagliata: il gioco blocca le chiamate per circa un secondo. |
 | `Nessun .proto in …/proto` | Mancano i file dello SDK (passo 2). |
 | Banner **NO SIGNAL** con il gioco collegato | Il flusso è fermo da più di 2 secondi, per esempio durante un caricamento. |

@@ -7,8 +7,10 @@ tramite Server-Sent Events, insieme a un frontend Bootstrap in stile PiP/MFD.
 
 Modalita':
   python server.py --demo                      # dati simulati, nessuna dipendenza
-  python server.py --passphrase XXXX           # live: richiede i .proto dell'SDK in ./proto
+  python server.py                             # live: passphrase nel file .passphrase
+  python server.py --passphrase XXXX           # live: passphrase da riga di comando
   (oppure variabile d'ambiente SC_TELEMETRY_PASSPHRASE)
+  Il live richiede i .proto dell'SDK in ./proto.
 
 Per il live:
   pip install -r requirements.txt
@@ -35,6 +37,19 @@ ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 PROTO_DIR = ROOT / "proto"
 GEN_DIR = ROOT / "_generated"
+PASSPHRASE_FILE = ROOT / ".passphrase"
+
+
+def read_passphrase_file(path: Path) -> str:
+    """Prima riga non vuota e non commentata (#) del file; '' se manca."""
+    try:
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                return line
+    except OSError:
+        pass
+    return ""
 
 
 # --------------------------------------------------------------------------- #
@@ -94,9 +109,12 @@ HUB = Hub()
 # Sorgente LIVE: client gRPC verso il gioco
 # --------------------------------------------------------------------------- #
 class LiveSource:
-    def __init__(self, endpoint: str, passphrase: str) -> None:
+    def __init__(self, endpoint: str, passphrase: str, passphrase_file: Path | None = None) -> None:
         self.endpoint = endpoint
         self.passphrase = passphrase
+        # se la passphrase viene da file, la rileggiamo a ogni riconnessione:
+        # dopo una rigenerazione in gioco basta aggiornare il file
+        self.passphrase_file = passphrase_file
         self.pb2 = None
         self.stub = None
         self.channel = None
@@ -122,7 +140,8 @@ class LiveSource:
 
         wkt = Path(grpc_tools.__file__).parent / "_proto"
         args = ["protoc", f"-I{PROTO_DIR}", f"-I{wkt}", f"--python_out={GEN_DIR}",
-                f"--grpc_python_out={GEN_DIR}"] + [str(p.relative_to(PROTO_DIR)) for p in protos]
+                f"--grpc_python_out={GEN_DIR}"] + [p.relative_to(PROTO_DIR).as_posix() for p in protos]
+        # as_posix: protoc vuole percorsi "virtuali" con '/', anche su Windows
         if protoc.main(args) != 0:
             sys.exit("protoc ha fallito sui file .proto")
 
@@ -162,6 +181,8 @@ class LiveSource:
 
         backoff = 1.0
         while True:
+            if self.passphrase_file:
+                self.passphrase = read_passphrase_file(self.passphrase_file) or self.passphrase
             try:
                 self.channel = grpc.insecure_channel(self.endpoint)
                 self.stub = self.grpc_mod.GameTelemetryServiceStub(self.channel)
@@ -427,6 +448,12 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(STATIC), **kw)
 
+    def end_headers(self):
+        # niente cache: dopo un aggiornamento basta ricaricare la pagina
+        if not self.path.startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def log_message(self, fmt, *args):  # meno rumore in console
         if "/api/stream" not in (args[0] if args else ""):
             super().log_message(fmt, *args)
@@ -494,7 +521,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Star Citizen Telemetry PiP server")
     ap.add_argument("--demo", action="store_true", help="usa dati simulati")
     ap.add_argument("--endpoint", default="127.0.0.1:2942", help="host:porta del gioco")
-    ap.add_argument("--passphrase", default=os.environ.get("SC_TELEMETRY_PASSPHRASE", ""))
+    ap.add_argument("--passphrase", default=os.environ.get("SC_TELEMETRY_PASSPHRASE", ""),
+                    help="passphrase del gioco (sconsigliato: resta nella cronologia della shell)")
+    ap.add_argument("--passphrase-file", default=str(PASSPHRASE_FILE),
+                    help="file con la passphrase nella prima riga (default: .passphrase)")
     ap.add_argument("--host", default="127.0.0.1", help="interfaccia HTTP (0.0.0.0 per tablet in LAN)")
     ap.add_argument("--port", type=int, default=8642)
     args = ap.parse_args()
@@ -502,9 +532,13 @@ def main() -> None:
     if args.demo:
         SOURCE = DemoSource()
     else:
-        if not args.passphrase:
-            sys.exit("Serve la passphrase (--passphrase o SC_TELEMETRY_PASSPHRASE), oppure --demo")
-        SOURCE = LiveSource(args.endpoint, args.passphrase)
+        # priorita': --passphrase / SC_TELEMETRY_PASSPHRASE, poi il file
+        pfile = None if args.passphrase else Path(args.passphrase_file)
+        passphrase = args.passphrase or read_passphrase_file(pfile)
+        if not passphrase:
+            sys.exit(f"Serve la passphrase: scrivila in {pfile} (prima riga), "
+                     "oppure usa --passphrase / SC_TELEMETRY_PASSPHRASE, oppure --demo")
+        SOURCE = LiveSource(args.endpoint, passphrase, pfile)
     SOURCE.start()
 
     srv = ThreadingHTTPServer((args.host, args.port), Handler)

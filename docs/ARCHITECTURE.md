@@ -92,7 +92,8 @@ Le variabili CSS sono in `:root` di `style.css`: `--holo` (ciano), `--amber`, `-
 
 ## Limiti noti
 
-- Modalità live non ancora provata contro il gioco: i nomi dei campi vengono dall'API reference 5.0.x.
+- Modalità live provata con il gioco 5.0.4: menu principale, a piedi e ai comandi di una nave atterrata.
+  Non sono ancora stati visti dal vivo il quantum in corso, il volo in atmosfera, i contratti e le torrette.
 - `force_feedback` e `turret` non sono mostrati: il primo il gioco non lo invia ancora, il secondo contiene un
   solo flag.
 - In demo i comandi sono un elenco d'esempio; in live l'elenco arriva da `ListTriggerableActions`.

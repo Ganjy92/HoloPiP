@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (x) => `${Math.round((x ?? 0) * 100)}%`;
 const clamp01 = (x) => Math.max(0, Math.min(1, x ?? 0));
-const enumShort = (v, prefix) => (v ? String(v).replace(prefix, "").replace(/_/g, " ") : "—");
+const enumShort = (v, prefix) => (v && !String(v).endsWith("_UNSPECIFIED") ? String(v).replace(prefix, "").replace(/_/g, " ") : "—");
 const fmt = (n, d = 0) => (n === undefined || n === null || Number.isNaN(+n) ? "—" : (+n).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const setText = (id, v) => { const el = $(id); if (el && el.textContent !== String(v)) el.textContent = v; };
 const setTag = (id, text, cls = "") => { const el = $(id); el.textContent = text; el.className = `tag ${cls}`; };
@@ -18,6 +18,12 @@ const fillBar = (el, ratio, invert = false) => {
   const bad = invert ? r > 0.85 : r < 0.2, warn = invert ? r > 0.6 : r < 0.4;
   el.className = `bar-fill${bad ? " bad" : warn ? " warn" : ""}`;
 };
+
+// In 5.0.4 i nomi delle armi arrivano come nome interno + id entità
+// (es. "ASAD_DistortionRepeater_S3_1001708676832"): togliamo l'id e gli underscore.
+function weaponName(n) {
+  return String(n || "—").replace(/_\d{6,}$/, "").replace(/_/g, " ");
+}
 
 function fmtSpeed(ms) {
   if (ms === undefined) return "—";
@@ -76,7 +82,8 @@ function renderGame(f) {
   setText("g-shard", g.debug?.shard_name || g.debug?.shard_id || "—");
   setText("g-seq", f.header?.sequence ?? "—");
   const t = +f.header?.game_time_unix_ms;
-  setText("g-time", t ? new Date(t).toISOString().slice(11, 19) : "—");
+  // nel menu l'orologio non è ancora sincronizzato col server (valori piccoli, non una data)
+  setText("g-time", t > 1e12 ? new Date(t).toISOString().slice(11, 19) : "—");
   renderDebug(g.debug);
 }
 
@@ -97,7 +104,8 @@ function renderActor(a) {
   let html = rows.map(([n, g, inv]) => {
     const r = g && g.max ? g.current / g.max : 0;
     const cls = r < 0.2 ? "bad" : r < 0.4 ? "warn" : "";
-    return `<div class="gauge-row"><span class="lbl">${n}</span><div class="bar seg"><div class="bar-fill ${cls}" style="width:${clamp01(r) * 100}%"></div></div><span class="v">${g ? fmt(g.current) : "—"}</span></div>`;
+    return `<div class="gauge-row"><span class="lbl">${n}</span><div class="bar seg"><div class="bar-fill ${cls}" style="width:${clamp01(r) * 100}%"></div></div><span class="v">${g && g.max ? pct(r) : "—"}</span></div>`;
+    // in percentuale: nel gioco reale l'ossigeno va da 0 a 1, gli altri da 0 a 100
   }).join("");
   const bt = v.body_temperature?.current;
   const btCls = bt > 38.5 || bt < 35 ? "bad" : "";
@@ -230,7 +238,7 @@ function renderFlight(fl) {
   setText("f-speed", fmtSpeed(i.speed));
   setText("f-g", i.g_meter ? `${fmt(i.g_meter.current, 1)}g` : "—");
   setText("f-gmax", i.g_meter ? `PEAK ${fmt(i.g_meter.max, 1)}g` : "");
-  setText("f-alt", i.altitude !== undefined ? fmtDist(i.altitude) : "SPACE");
+  setText("f-alt", !fl ? "—" : i.altitude !== undefined ? fmtDist(i.altitude) : "SPACE");
   setText("f-ralt", fmtDist(i.radar_altitude));
   const vsi = i.vertical_speed_indicator;
   setText("f-vsi", vsi === undefined ? "—" : `${vsi >= 0 ? "▲" : "▼"} ${fmt(Math.abs(vsi), 1)}`);
@@ -275,7 +283,7 @@ function renderWeapons(w) {
   setTag("w-preset", w.preset_name || `GROUP ${w.preset_index ?? 0}`);
   $("w-list").innerHTML = (w.weapons || []).map((x) => {
     const st = !x.is_powered ? ["OFF", "var(--holo-dim)"] : x.ready_to_fire ? ["READY", "var(--green)"] : ["SAFE", "var(--amber)"];
-    return `<li style="opacity:${x.contained_in_preset ? 1 : .45}"><span>${esc(x.name)}</span><span class="st" style="color:${st[1]}">${st[0]}</span></li>`;
+    return `<li style="opacity:${x.contained_in_preset ? 1 : .45}"><span title="${esc(x.name)}">${esc(weaponName(x.name))}</span><span class="st" style="color:${st[1]}">${st[0]}</span></li>`;
   }).join("") || '<li class="dim">—</li>';
   $("w-cm").innerHTML = (w.countermeasures || []).map((c) =>
     `<div class="cell"><div class="lbl">${c.type?.includes("DECOY") ? "DECOY" : "NOISE"}</div><div class="val">${c.amount ?? 0}</div></div>`).join("");
@@ -362,8 +370,13 @@ async function loadActions() {
 function drawActions() {
   const q = $("act-filter").value.toLowerCase();
   const list = allActions.filter((a) => !q || a.action_name.toLowerCase().includes(q) || (a.category || "").toLowerCase().includes(q));
-  $("actions").innerHTML = list.map((a) =>
-    `<button class="btn-pip ${a.holdable ? "hold" : ""}" data-a="${esc(a.action_name)}" data-h="${a.holdable ? 1 : 0}" title="${esc(a.category || "")}${a.holdable ? " · Shift+click = hold 1.5 s" : ""}">${esc(a.action_name.replace(/^v_/, ""))}</button>`
+  // raggruppa per categoria (in live sono ~190 azioni in ~17 categorie)
+  const groups = {};
+  for (const a of list) (groups[a.category || "other"] ||= []).push(a);
+  const btn = (a) =>
+    `<button class="btn-pip ${a.holdable ? "hold" : ""}" data-a="${esc(a.action_name)}" data-h="${a.holdable ? 1 : 0}" title="${esc(a.action_name)}${a.holdable ? " · Shift+click = hold 1.5 s" : ""}">${esc(a.action_name.replace(/^v_/, ""))}</button>`;
+  $("actions").innerHTML = Object.keys(groups).sort().map((c) =>
+    `<div class="act-group"><div class="lbl">${esc(c.replace(/_/g, " "))} <span class="dim">${groups[c].length}</span></div><div class="d-flex flex-wrap gap-1">${groups[c].map(btn).join("")}</div></div>`
   ).join("") || '<span class="dim small">nessuna azione (attiva “Game Telemetry Actions”)</span>';
 }
 $("act-filter").addEventListener("input", drawActions);

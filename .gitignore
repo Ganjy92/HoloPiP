@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .venv/
 .claude/
+
+# passphrase del gioco: segreta, mai su git
+.passphrase
+*.passphrase

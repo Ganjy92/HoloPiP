@@ -14,6 +14,22 @@ l'[API reference ufficiale](https://developers.robertsspaceindustries.com/sc/sdk
   default se non impostati.
 - I rapporti (`*_ratio`, `level`, `hydrogen_fuel`…) vanno da 0.0 a 1.0.
 
+## Differenze osservate nel gioco 5.0.4
+
+Cose viste dal vivo che la documentazione non dice, o dice in modo diverso:
+
+- **Scale dei Gauge diverse.** `vitals.oxygen` va da 0 a 1 (`max: 1.0`), mentre `health`, `hunger` e `thirst`
+  vanno da 0 a 100. Usa sempre `current / max`. `body_temperature` ha `max: 100`.
+- **Nomi delle armi.** `weapons[].name` è il nome interno seguito dall'ID dell'entità, per esempio
+  `ASAD_DistortionRepeater_S3_1001708676832`, non un nome leggibile. Anche `seat_name` è un nome interno.
+- **Orologio nel menu.** Nel menu principale `header.game_time_unix_ms` non è ancora sincronizzato col server:
+  è un numero piccolo, non una data.
+- **`preset_name`** può essere vuoto: usa `preset_index`.
+- **I campi `*_UNSPECIFIED`** arrivano, per esempio `crew_role` quando sei a piedi.
+- **Comandi.** `ListTriggerableActions` restituisce circa 190 azioni in 17 categorie, tra cui
+  `spaceship_weapons`. I nomi delle categorie sono stringhe come `spaceship_movement`, `seat_general`,
+  `player_emotes`.
+
 ## Quando una parte è presente
 
 | Parte | Presente quando |
