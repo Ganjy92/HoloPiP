@@ -44,6 +44,7 @@ body {
   border-bottom: 1px solid var(--holo-dim);
   box-shadow: 0 0 18px rgba(79,216,255,.15);
   backdrop-filter: blur(6px);
+  overflow: hidden;
 }
 .brand { font-weight: 700; font-size: 1.25rem; letter-spacing: .3em; color: var(--holo); text-shadow: 0 0 8px rgba(79,216,255,.6); }
 .brand-mark { color: var(--amber); }
@@ -187,3 +188,8 @@ body {
 .offline { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(2,6,9,.7); backdrop-filter: blur(3px); }
 
 ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: var(--holo-dim); }
+
+/* responsive: le celle non devono mai allargare il pannello */
+.cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1399px) { .val-xl { font-size: 1.6rem; } }
+@media (max-width: 575px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } .annun { grid-template-columns: repeat(5, 1fr); font-size: .7rem; } }
