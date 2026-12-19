@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="it" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SC Telemetry · PiP</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="scanlines"></div>
+
+  <!-- ===== Top bar ===== -->
+  <nav class="topbar d-flex align-items-center gap-3 px-3">
+    <div class="brand">
+      <span class="brand-mark">◆</span> TELEMETRY<span class="dim">//</span>PiP
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span id="link-dot" class="dot"></span>
+      <span id="link-text" class="mono small">LINK…</span>
+    </div>
+    <div class="ms-auto d-none d-md-flex gap-4 mono small">
+      <div><span class="lbl">STATE</span> <span id="g-state">—</span></div>
+      <div><span class="lbl">MODE</span> <span id="g-mode">—</span></div>
+      <div><span class="lbl">SHARD</span> <span id="g-shard">—</span></div>
+      <div><span class="lbl">SEQ</span> <span id="g-seq">—</span></div>
+      <div><span class="lbl">UTC</span> <span id="g-time">—</span></div>
+    </div>
+  </nav>
+
+  <main class="container-fluid py-3">
+    <div class="row g-3">
+
+      <!-- ===== Colonna sinistra: pilota ===== -->
+      <div class="col-xl-3 col-lg-4 col-md-6">
+        <section class="pip" data-title="PERSONAL">
+          <header class="pip-h"><span>BIOMETRICS</span><span id="a-loco" class="tag">—</span></header>
+          <div class="pip-b">
+            <div class="d-flex justify-content-between align-items-end mb-2">
+              <div>
+                <div class="lbl">HANDLE</div>
+                <div id="a-name" class="big">—</div>
+              </div>
+              <div class="text-end">
+                <div class="lbl">HEART RATE</div>
+                <div class="big"><span id="a-hr">—</span><small class="unit"> BPM</small></div>
+              </div>
+            </div>
+            <svg id="ecg" class="ecg" viewBox="0 0 200 30" preserveAspectRatio="none"><polyline points=""/></svg>
+
+            <div id="vitals" class="mt-2"></div>
+
+            <div class="grid-3 mt-3">
+              <div class="cell"><div class="lbl">GRAV</div><div id="a-grav" class="val">—</div></div>
+              <div class="cell"><div class="lbl">PRESS</div><div id="a-press" class="val">—</div></div>
+              <div class="cell"><div class="lbl">EXT °C</div><div id="a-ext" class="val">—</div></div>
+              <div class="cell"><div class="lbl">RAD</div><div id="a-rad" class="val">—</div></div>
+              <div class="cell"><div class="lbl">ATMO</div><div id="a-atmo" class="val">—</div></div>
+              <div class="cell"><div class="lbl">INTOX</div><div id="a-intox" class="val">—</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pip mt-3" data-title="NAV">
+          <header class="pip-h"><span>LOCATION</span><span id="a-armistice" class="tag">—</span></header>
+          <div class="pip-b">
+            <div id="a-hier" class="crumbs">—</div>
+            <div class="grid-3 mt-3">
+              <div class="cell span-2"><div class="lbl">JURISDICTION</div><div id="a-juris" class="val">—</div></div>
+              <div class="cell"><div class="lbl">CRIMESTAT</div><div id="a-crime" class="val">—</div></div>
+              <div class="cell span-2"><div class="lbl">BALANCE</div><div id="a-uec" class="val">—</div></div>
+              <div class="cell"><div class="lbl">ROLE</div><div id="a-role" class="val">—</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pip mt-3" data-title="CONTRACT">
+          <header class="pip-h"><span>TRACKED CONTRACT</span><span id="c-timer" class="tag">—</span></header>
+          <div class="pip-b">
+            <div id="c-title" class="val-lg">Nessun contratto tracciato</div>
+            <div id="c-giver" class="lbl mt-1"></div>
+            <div id="c-obj" class="objective mt-2"></div>
+            <div class="bar mt-2"><div id="c-prog" class="bar-fill"></div></div>
+            <div id="c-count" class="lbl mt-1 text-end"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Colonna centrale: veicolo ===== -->
+      <div class="col-xl-6 col-lg-8 col-md-6">
+        <section class="pip" data-title="VEHICLE">
+          <header class="pip-h">
+            <span><span id="v-name">NESSUN VEICOLO</span> <small id="v-manu" class="dim"></small></span>
+            <span class="d-flex gap-2"><span id="v-mm" class="tag">—</span><span id="v-opmode" class="tag">—</span></span>
+          </header>
+          <div class="pip-b">
+            <div class="row g-3 align-items-center">
+              <!-- Shields -->
+              <div class="col-sm-5 text-center">
+                <svg id="shield-svg" viewBox="0 0 200 215" class="shield-svg">
+                  <g id="shield-faces"></g>
+                  <path class="hull" d="M100 55 L118 95 L140 120 L140 135 L112 130 L106 150 L94 150 L88 130 L60 135 L60 120 L82 95 Z"/>
+                  <text x="100" y="208" text-anchor="middle" class="svg-lbl" id="shield-lvl">SHD —</text>
+                </svg>
+              </div>
+              <!-- Hull + fuel -->
+              <div class="col-sm-7">
+                <div id="v-gauges"></div>
+                <div class="d-flex flex-wrap gap-2 mt-3" id="v-flags"></div>
+              </div>
+            </div>
+
+            <div class="sep"></div>
+            <div class="lbl mb-2">ANNUNCIATOR PANEL</div>
+            <div id="annun" class="annun"></div>
+          </div>
+        </section>
+
+        <section class="pip mt-3" data-title="FLIGHT">
+          <header class="pip-h"><span>FLIGHT INSTRUMENTS</span><span id="f-landed" class="tag">—</span></header>
+          <div class="pip-b">
+            <div class="row g-3 align-items-center">
+              <div class="col-md-4 text-center">
+                <svg viewBox="0 0 200 200" class="compass">
+                  <circle cx="100" cy="100" r="88" class="ring"/>
+                  <g id="compass-rose"></g>
+                  <polygon points="100,8 94,22 106,22" class="needle"/>
+                  <text x="100" y="108" text-anchor="middle" id="f-heading" class="compass-val">---°</text>
+                </svg>
+              </div>
+              <div class="col-md-8">
+                <div class="grid-3">
+                  <div class="cell span-2 hero"><div class="lbl">SPEED</div><div id="f-speed" class="val-xl">—</div></div>
+                  <div class="cell hero"><div class="lbl">G-LOAD</div><div id="f-g" class="val-xl">—</div><div id="f-gmax" class="lbl"></div></div>
+                  <div class="cell"><div class="lbl">ALT ASL</div><div id="f-alt" class="val">—</div></div>
+                  <div class="cell"><div class="lbl">RADAR ALT</div><div id="f-ralt" class="val">—</div></div>
+                  <div class="cell"><div class="lbl">VSI</div><div id="f-vsi" class="val">—</div></div>
+                  <div class="cell"><div class="lbl">ATM ρ</div><div id="f-rho" class="val">—</div></div>
+                  <div class="cell"><div class="lbl">GEAR</div><div id="f-gear" class="val">—</div></div>
+                  <div class="cell"><div class="lbl">VTOL</div><div id="f-vtol" class="val">—</div></div>
+                </div>
+                <div class="mt-3">
+                  <div class="d-flex justify-content-between"><span class="lbl">BOOST RESERVE</span><span id="f-boost-txt" class="lbl"></span></div>
+                  <div class="bar"><div id="f-boost" class="bar-fill"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="sep"></div>
+            <div class="lbl mb-2">IFCS</div>
+            <div id="ifcs" class="d-flex flex-wrap gap-2"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Colonna destra: QT, armi, azioni ===== -->
+      <div class="col-xl-3 col-lg-12">
+        <div class="row g-3">
+          <div class="col-xl-12 col-lg-6">
+            <section class="pip" data-title="QUANTUM">
+              <header class="pip-h"><span>QUANTUM DRIVE</span><span id="q-state" class="tag">—</span></header>
+              <div class="pip-b">
+                <div class="lbl">DESTINATION</div>
+                <div id="q-dest" class="val-lg">—</div>
+                <div class="grid-2 mt-2">
+                  <div class="cell"><div class="lbl">ETA</div><div id="q-eta" class="val">—</div></div>
+                  <div class="cell"><div class="lbl">DIST</div><div id="q-dist" class="val">—</div></div>
+                </div>
+                <div class="mt-2 lbl">SPOOL</div><div class="bar"><div id="q-spool" class="bar-fill"></div></div>
+                <div class="mt-2 lbl">CALIBRATION</div><div class="bar"><div id="q-cal" class="bar-fill"></div></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-xl-12 col-lg-6">
+            <section class="pip" data-title="WEAPONS">
+              <header class="pip-h"><span>WEAPONS</span><span id="w-preset" class="tag">—</span></header>
+              <div class="pip-b">
+                <ul id="w-list" class="wlist"></ul>
+                <div id="w-cm" class="grid-2 mt-2"></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-xl-12 col-lg-6">
+            <section class="pip" data-title="POWER">
+              <header class="pip-h"><span>POWER</span></header>
+              <div class="pip-b"><div id="power" class="power"></div></div>
+            </section>
+          </div>
+
+          <div class="col-xl-12 col-lg-6">
+            <section class="pip" data-title="ACTIONS">
+              <header class="pip-h"><span>COMMANDS</span><button id="act-refresh" class="btn-pip btn-sm">↻</button></header>
+              <div class="pip-b">
+                <input id="act-filter" class="form-control form-control-sm pip-input mb-2" placeholder="filtra azioni…">
+                <div id="actions" class="actions"></div>
+                <div id="act-result" class="lbl mt-2"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== Riga bassa: eventi + debug ===== -->
+      <div class="col-lg-6">
+        <section class="pip" data-title="LOG">
+          <header class="pip-h"><span>EVENT LOG</span></header>
+          <div class="pip-b"><ul id="events" class="events"><li class="dim">nessun evento</li></ul></div>
+        </section>
+      </div>
+      <div class="col-lg-6">
+        <section class="pip" data-title="SYS">
+          <header class="pip-h"><span>SYSTEM / NETWORK</span><span class="tag dim">Debug Info</span></header>
+          <div class="pip-b">
+            <div id="debug" class="grid-4"><div class="dim span-4">Attiva “Game Telemetry Debug Info” in gioco per vedere FPS, ping e server.</div></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="offline" class="offline d-none">
+    <div class="pip p-4 text-center">
+      <div class="val-lg">NO SIGNAL</div>
+      <div id="offline-msg" class="lbl mt-2"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

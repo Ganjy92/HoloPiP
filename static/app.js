@@ -1,0 +1,382 @@
+// Frontend PiP: riceve i frame via SSE da /api/stream e aggiorna i pannelli.
+// I nomi dei campi sono quelli del proto sc.game.telemetry.v1 (snake_case),
+// gli enum arrivano come stringhe (es. "QUANTUM_TRAVEL_STATE_TRAVELING"),
+// gli int64 come stringhe (MessageToDict).
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (x) => `${Math.round((x ?? 0) * 100)}%`;
+const clamp01 = (x) => Math.max(0, Math.min(1, x ?? 0));
+const enumShort = (v, prefix) => (v ? String(v).replace(prefix, "").replace(/_/g, " ") : "—");
+const fmt = (n, d = 0) => (n === undefined || n === null || Number.isNaN(+n) ? "—" : (+n).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const setText = (id, v) => { const el = $(id); if (el && el.textContent !== String(v)) el.textContent = v; };
+const setTag = (id, text, cls = "") => { const el = $(id); el.textContent = text; el.className = `tag ${cls}`; };
+const fillBar = (el, ratio, invert = false) => {
+  const r = clamp01(ratio);
+  el.style.width = `${r * 100}%`;
+  const bad = invert ? r > 0.85 : r < 0.2, warn = invert ? r > 0.6 : r < 0.4;
+  el.className = `bar-fill${bad ? " bad" : warn ? " warn" : ""}`;
+};
+
+function fmtSpeed(ms) {
+  if (ms === undefined) return "—";
+  if (ms > 1e6) return `${fmt(ms / 299792458, 3)} c`;
+  return `${fmt(ms)} m/s`;
+}
+function fmtDist(m) {
+  if (m === undefined) return "—";
+  if (m > 1e9) return `${fmt(m / 1e9, 2)} Gm`;
+  if (m > 1e6) return `${fmt(m / 1e6, 1)} Mm`;
+  if (m > 1e3) return `${fmt(m / 1e3, 1)} km`;
+  return `${fmt(m)} m`;
+}
+function fmtDur(s) {
+  if (s === undefined || s === null) return "—";
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+  return (h ? `${h}:` : "") + `${String(m).padStart(h ? 2 : 1, "0")}:${String(ss).padStart(2, "0")}`;
+}
+
+// ---------------------------------------------------------------- statics
+(function buildCompass() {
+  const g = $("compass-rose");
+  let html = "";
+  for (let a = 0; a < 360; a += 10) {
+    const major = a % 30 === 0;
+    const r1 = 88, r2 = major ? 74 : 80;
+    const rad = (a - 90) * Math.PI / 180;
+    html += `<line class="tick${major ? " major" : ""}" x1="${100 + r1 * Math.cos(rad)}" y1="${100 + r1 * Math.sin(rad)}" x2="${100 + r2 * Math.cos(rad)}" y2="${100 + r2 * Math.sin(rad)}"/>`;
+    if (major) {
+      const lbl = { 0: "N", 90: "E", 180: "S", 270: "W" }[a] ?? String(a / 10);
+      const r3 = 62;
+      html += `<text class="card" text-anchor="middle" dominant-baseline="middle" x="${100 + r3 * Math.cos(rad)}" y="${100 + r3 * Math.sin(rad)}" transform="rotate(${a} ${100 + r3 * Math.cos(rad)} ${100 + r3 * Math.sin(rad)})">${lbl}</text>`;
+    }
+  }
+  g.innerHTML = html;
+})();
+
+const ECG = { pts: Array(100).fill(15), phase: 0 };
+function tickEcg(bpm) {
+  // finto tracciato sincronizzato al battito reale
+  const beatsPerTick = (bpm || 60) / 60 / 20;
+  ECG.phase += beatsPerTick;
+  let y = 15;
+  const p = ECG.phase % 1;
+  if (p < 0.04) y = 15 - p * 300; else if (p < 0.08) y = 3 + (p - 0.04) * 600; else if (p < 0.11) y = 27 - (p - 0.08) * 400;
+  ECG.pts.push(y); ECG.pts.shift();
+  $("ecg").querySelector("polyline").setAttribute("points", ECG.pts.map((v, i) => `${i * 2},${v}`).join(" "));
+}
+
+// ---------------------------------------------------------------- renderers
+function renderGame(f) {
+  const g = f.game || {};
+  setText("g-state", enumShort(g.state, "GAME_STATE_"));
+  setText("g-mode", g.game_mode || "—");
+  setText("g-shard", g.debug?.shard_name || g.debug?.shard_id || "—");
+  setText("g-seq", f.header?.sequence ?? "—");
+  const t = +f.header?.game_time_unix_ms;
+  setText("g-time", t ? new Date(t).toISOString().slice(11, 19) : "—");
+  renderDebug(g.debug);
+}
+
+function renderActor(a) {
+  if (!a) { setText("a-name", "NO PLAYER"); setTag("a-loco", "MENU"); return; }
+  const v = a.vitals || {}, s = a.state || {}, e = a.environment || {};
+  setText("a-name", s.player_name || "—");
+  setTag("a-loco", enumShort(s.locomotion, "ACTOR_LOCOMOTION_STATE_"));
+  setText("a-hr", fmt(v.heart_rate));
+  tickEcg(v.heart_rate);
+
+  const rows = [
+    ["HEALTH", v.health, false],
+    ["OXYGEN", v.oxygen, false],
+    ["HUNGER", v.hunger, false],
+    ["THIRST", v.thirst, false],
+  ];
+  let html = rows.map(([n, g, inv]) => {
+    const r = g && g.max ? g.current / g.max : 0;
+    const cls = r < 0.2 ? "bad" : r < 0.4 ? "warn" : "";
+    return `<div class="gauge-row"><span class="lbl">${n}</span><div class="bar seg"><div class="bar-fill ${cls}" style="width:${clamp01(r) * 100}%"></div></div><span class="v">${g ? fmt(g.current) : "—"}</span></div>`;
+  }).join("");
+  const bt = v.body_temperature?.current;
+  const btCls = bt > 38.5 || bt < 35 ? "bad" : "";
+  html += `<div class="gauge-row"><span class="lbl">BODY TEMP</span><div class="bar seg"><div class="bar-fill ${btCls}" style="width:${clamp01((bt - 30) / 14) * 100}%"></div></div><span class="v">${fmt(bt, 1)}°</span></div>`;
+  $("vitals").innerHTML = html;
+
+  setText("a-grav", `${fmt(v.gravity, 2)} g`);
+  setText("a-press", `${fmt(v.pressure, 2)} atm`);
+  setText("a-ext", fmt(e.external_temperature, 1));
+  setText("a-rad", fmt(e.ambient_radiation_rate, 2));
+  setText("a-atmo", e.breathable_atmosphere ? "OK" : "NO O₂");
+  setText("a-intox", ["SOBER", "MILD", "HIGH", "OD"][v.intoxication_level ?? 0] ?? "—");
+
+  const loc = s.location || {};
+  $("a-hier").innerHTML = (loc.hierarchy || []).map((l) => `<span>${esc(l.display_name)}</span>`).join("") || "—";
+  setText("a-juris", loc.jurisdiction?.display_name || "—");
+  setTag("a-armistice", loc.armistice_zone ? "ARMISTICE" : "OPEN SPACE", loc.armistice_zone ? "good" : "warn");
+  const cs = s.crime_stat ?? 0;
+  setText("a-crime", cs ? "★".repeat(cs) : "CLEAN");
+  $("a-crime").style.color = cs ? "var(--red)" : "";
+  setText("a-uec", `${fmt(s.uec_balance)} aUEC`);
+  setText("a-role", enumShort(s.crew_role, "ACTOR_CREW_ROLE_"));
+  setTag("v-opmode", enumShort(s.operator_mode, "ACTOR_OPERATOR_MODE_"));
+
+  renderContract(s.tracked_contract);
+}
+
+// il contratto arriva completo una volta per revisione: lo teniamo in cache
+let contractCache = { revision: null, details: null };
+function renderContract(c) {
+  if (!c) { contractCache = { revision: null, details: null }; }
+  else if (c.details) contractCache = { revision: c.revision, details: c.details };
+  const d = contractCache.details;
+  if (!d) {
+    setText("c-title", "Nessun contratto tracciato"); setText("c-giver", ""); setText("c-obj", ""); setText("c-count", "");
+    $("c-prog").style.width = "0"; setTag("c-timer", "—"); return;
+  }
+  setText("c-title", d.title || "—");
+  setText("c-giver", d.giver_name || "");
+  setText("c-obj", d.current_objective?.text || "");
+  const tot = d.objectives_total || 0, done = d.objectives_completed || 0;
+  $("c-prog").style.width = tot ? `${(done / tot) * 100}%` : "0";
+  setText("c-count", tot ? `${done}/${tot} OBJ` : "");
+  if (d.ends_at_unix_ms) {
+    const left = (+d.ends_at_unix_ms - Date.now()) / 1000;
+    setTag("c-timer", fmtDur(left), left < 300 ? "bad" : "");
+  } else setTag("c-timer", "NO LIMIT");
+}
+
+function shieldArc(i, n) {
+  // facce: Front, Back, Left, Right. Front in alto.
+  const R = 82, cx = 100, cy = 100, gap = 6;
+  let a0, a1;
+  if (n === 1) { a0 = 0; a1 = 359.9; }
+  else if (n === 2) { [a0, a1] = [[-90, 90], [90, 270]][i]; }
+  else { [a0, a1] = [[-45, 45], [135, 225], [225, 315], [45, 135]][i]; }
+  if (n > 1) { a0 += gap; a1 -= gap; }
+  const p = (a) => { const r = (a - 90) * Math.PI / 180; return [cx + R * Math.cos(r), cy + R * Math.sin(r)]; };
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+}
+function shieldColor(r) { return r < 0.25 ? "var(--red)" : r < 0.5 ? "var(--amber)" : "var(--holo)"; }
+
+function renderVehicle(veh) {
+  const v = veh?.state;
+  if (!v) {
+    setText("v-name", "NESSUN VEICOLO"); setText("v-manu", ""); setTag("v-mm", "—");
+    $("shield-faces").innerHTML = ""; setText("shield-lvl", "SHD —");
+    return false;
+  }
+  setText("v-name", v.name || v.class_name);
+  setText("v-manu", v.manufacturer || "");
+  const mm = v.master_mode;
+  setTag("v-mm", mm ? enumShort(mm.mode, "VEHICLE_MASTER_MODE_") + (mm.spooled ? "" : " …") : "—",
+    mm?.mode === "VEHICLE_MASTER_MODE_SCM" ? "warn" : mm?.mode === "VEHICLE_MASTER_MODE_STEALTH" ? "good" : "");
+
+  // shields
+  const faces = v.shields?.faces || [];
+  $("shield-faces").innerHTML = faces.map((r, i) =>
+    `<path class="face" d="${shieldArc(i, faces.length)}" stroke="${shieldColor(r)}" opacity="${0.25 + 0.75 * r}"/>`).join("");
+  setText("shield-lvl", v.shields ? `SHD ${pct(v.shields.level)}` : "NO SHIELDS");
+
+  // gauges
+  const inst = v.flight?.instruments || {};
+  const gauges = [
+    ["HULL", v.health],
+    ["HYDROGEN", inst.hydrogen_fuel],
+    ["QUANTUM", inst.quantum_fuel],
+  ].filter(([, x]) => x !== undefined);
+  $("v-gauges").innerHTML = gauges.map(([n, r]) => {
+    const cls = r < 0.2 ? "bad" : r < 0.4 ? "warn" : "";
+    return `<div class="gauge-row"><span class="lbl">${n}</span><div class="bar seg"><div class="bar-fill ${cls}" style="width:${clamp01(r) * 100}%"></div></div><span class="v">${pct(r)}</span></div>`;
+  }).join("");
+
+  const doors = v.doors;
+  const flags = [
+    ["LIGHTS", v.lights_enabled],
+    ["DOORS " + (doors ? enumShort(doors.open_state, "DOOR_OPEN_STATE_") : "—"), doors?.open_state === "DOOR_OPEN_STATE_OPENED"],
+    [doors ? enumShort(doors.lock_state, "DOOR_LOCK_STATE_") : "NO LOCK", doors?.lock_state === "DOOR_LOCK_STATE_LOCKED"],
+    [enumShort(v.type, "VEHICLE_TYPE_"), true],
+  ];
+  $("v-flags").innerHTML = flags.map(([n, on]) => `<span class="chip ${on ? "on" : ""}">${esc(n)}</span>`).join("");
+
+  // annunciator
+  const ann = v.annunciators || {};
+  const keys = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
+  $("annun").innerHTML = keys.map((k) => {
+    const st = ann[k] || "";
+    let cls = "";
+    if (st.endsWith("NOMINAL")) cls = "nominal";
+    else if (st.includes("MINOR")) cls = "minor";
+    else if (st.includes("MAJOR")) cls = "major";
+    if (st.includes("FLASHING")) cls += " flash";
+    return `<div class="ann ${cls}" title="${esc(st)}">${k.toUpperCase()}</div>`;
+  }).join("");
+
+  // power
+  const pw = v.power || {};
+  const pnames = { powerplants: "REACTOR", engines: "ENGINES", weapons: "WEAPONS", coolers: "COOLERS", life_support: "LIFE SUP", gravity_generators: "GRAV GEN", sensors: "SENSORS", shield_generators: "SHD GEN", shield_emitters: "SHD EMIT" };
+  $("power").innerHTML = Object.entries(pnames).map(([k, n]) => `<span class="chip ${pw[k] ? "on" : ""}">${n}</span>`).join("");
+
+  renderFlight(v.flight);
+  renderQuantum(v.quantum_travel);
+  return true;
+}
+
+function renderFlight(fl) {
+  const st = fl?.state || {}, i = fl?.instruments || {}, s = fl?.settings || {};
+  setTag("f-landed", fl ? (st.is_landed ? "LANDED" : "AIRBORNE") : "—", st.is_landed ? "good" : "");
+  setText("f-speed", fmtSpeed(i.speed));
+  setText("f-g", i.g_meter ? `${fmt(i.g_meter.current, 1)}g` : "—");
+  setText("f-gmax", i.g_meter ? `PEAK ${fmt(i.g_meter.max, 1)}g` : "");
+  setText("f-alt", i.altitude !== undefined ? fmtDist(i.altitude) : "SPACE");
+  setText("f-ralt", fmtDist(i.radar_altitude));
+  const vsi = i.vertical_speed_indicator;
+  setText("f-vsi", vsi === undefined ? "—" : `${vsi >= 0 ? "▲" : "▼"} ${fmt(Math.abs(vsi), 1)}`);
+  setText("f-rho", fmt(i.atmospheric_density, 3));
+  setText("f-gear", enumShort(st.gear, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"));
+  setText("f-vtol", enumShort(st.vtol, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"));
+  const hd = i.heading ?? 0;
+  $("compass-rose").style.transform = `rotate(${-hd}deg)`;
+  setText("f-heading", `${String(Math.round(hd) % 360).padStart(3, "0")}°`);
+
+  const b = i.boost;
+  fillBar($("f-boost"), b?.reserves);
+  setText("f-boost-txt", b ? `${b.engaged ? "ENGAGED " : ""}${b.critical ? "CRITICAL " : ""}${pct(b.reserves)}` : "");
+
+  const ifcs = {
+    ifcs_core: "CORE", ifcs_coupled: "COUPLED", ifcs_g_safe: "G-SAFE", ifcs_esp: "ESP",
+    ifcs_gravity_compensation: "GRAV COMP", ifcs_speed_limiter: "SPD LIM", ifcs_cruise_mode: "CRUISE",
+    ifcs_proximity_assist: "PROX", ifcs_proximity_assist_landing: "PROX LDG", ifcs_stability: "STABILITY",
+    ifcs_wind_compensation: "WIND COMP", ifcs_command_behaviour: "CMD BEHAV",
+  };
+  $("ifcs").innerHTML = fl ? Object.entries(ifcs).map(([k, n]) => {
+    const a = s[k];
+    if (!a || !a.enabled) return `<span class="chip" style="opacity:.35">${n}</span>`;
+    return `<span class="chip ${a.active ? "on" : "off-avail"}">${n}</span>`;
+  }).join("") : "";
+}
+
+function renderQuantum(q) {
+  if (!q) { setTag("q-state", "N/A"); setText("q-dest", "—"); setText("q-eta", "—"); setText("q-dist", "—"); fillBar($("q-spool"), 0); fillBar($("q-cal"), 0); return; }
+  const st = q.state || "";
+  setTag("q-state", enumShort(st, "QUANTUM_TRAVEL_STATE_"),
+    st.endsWith("TRAVELING") ? "good" : st.endsWith("ALIGNING") ? "warn" : st.endsWith("COOLDOWN") ? "bad" : "");
+  setText("q-dest", q.destination?.display_name || "—");
+  setText("q-eta", fmtDur(q.eta_seconds));
+  setText("q-dist", fmtDist(q.remaining_distance_m));
+  $("q-spool").style.width = pct(q.spool_ratio); $("q-spool").className = "bar-fill";
+  $("q-cal").style.width = pct(q.calibration_ratio); $("q-cal").className = "bar-fill";
+}
+
+function renderWeapons(w) {
+  if (!w) { setTag("w-preset", "—"); $("w-list").innerHTML = '<li class="dim">nessun controllo armi</li>'; $("w-cm").innerHTML = ""; return; }
+  setTag("w-preset", w.preset_name || `GROUP ${w.preset_index ?? 0}`);
+  $("w-list").innerHTML = (w.weapons || []).map((x) => {
+    const st = !x.is_powered ? ["OFF", "var(--holo-dim)"] : x.ready_to_fire ? ["READY", "var(--green)"] : ["SAFE", "var(--amber)"];
+    return `<li style="opacity:${x.contained_in_preset ? 1 : .45}"><span>${esc(x.name)}</span><span class="st" style="color:${st[1]}">${st[0]}</span></li>`;
+  }).join("") || '<li class="dim">—</li>';
+  $("w-cm").innerHTML = (w.countermeasures || []).map((c) =>
+    `<div class="cell"><div class="lbl">${c.type?.includes("DECOY") ? "DECOY" : "NOISE"}</div><div class="val">${c.amount ?? 0}</div></div>`).join("");
+}
+
+function renderDebug(d) {
+  if (!d) return;
+  const cells = [
+    ["FPS", fmt(d.fps)], ["FRAME", `${fmt(d.frame_time_ms, 1)} ms`], ["MAIN", `${fmt(d.main_thread_ms, 1)} ms`], ["GPU", d.gpu_ms !== undefined ? `${fmt(d.gpu_ms, 1)} ms` : "—"],
+    ["PING", d.network ? `${fmt(d.network.ping_ms)} ms` : "—"], ["LOSS", d.network ? `${fmt(d.network.packet_loss_percent, 1)}%` : "—"],
+    ["IN", d.network ? `${fmt(d.network.bits_per_second_in / 1000)} kb/s` : "—"], ["OUT", d.network ? `${fmt(d.network.bits_per_second_out / 1000)} kb/s` : "—"],
+    ["SRV FPS", d.server ? fmt(d.server.fps, 1) : "—"], ["SRV MAX", d.server ? `${fmt(d.server.max_frame_time_ms)} ms` : "—"],
+    ["VRAM", d.vram ? `${fmt(d.vram.used_mb / 1024, 1)}/${fmt(d.vram.budget_mb / 1024, 1)} GB` : "—"], ["HITCH", d.server ? fmt(d.server.hitch_count) : "—"],
+  ];
+  $("debug").innerHTML = cells.map(([n, v]) => `<div class="cell"><div class="lbl">${n}</div><div class="val">${v}</div></div>`).join("");
+}
+
+// eventi discreti
+const EVENT_LBL = { ACTOR_SPAWN: "SPAWN", ACTOR_DEAD: "KIA", ACTOR_ENTER_SEAT: "ENTER SEAT", ACTOR_LEAVE_SEAT: "LEAVE SEAT", ACTOR_RESPAWN: "RESPAWN", ACTOR_DOWNED: "DOWNED" };
+let eventCount = 0;
+function pushEvents(evs) {
+  if (!evs?.length) return;
+  const ul = $("events");
+  if (!eventCount) ul.innerHTML = "";
+  for (const e of evs) {
+    eventCount++;
+    const k = String(e.type || "").replace("GAME_EVENT_TYPE_", "");
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="t">${new Date().toLocaleTimeString("it-IT")}</span>${esc(EVENT_LBL[k] || k)}`;
+    ul.prepend(li);
+  }
+  while (ul.children.length > 40) ul.lastChild.remove();
+}
+
+// ---------------------------------------------------------------- stream
+let latest = null, dirty = false, lastFrameAt = 0;
+function render() {
+  if (dirty && latest) {
+    dirty = false;
+    renderGame(latest);
+    renderActor(latest.actor);
+    const hasVeh = renderVehicle(latest.vehicle);
+    if (!hasVeh) { renderFlight(null); renderQuantum(null); }
+    renderWeapons(latest.weapons);
+  }
+  const stale = Date.now() - lastFrameAt > 2000;
+  $("offline").classList.toggle("d-none", !stale || !linkStatus.connected);
+  if (stale && linkStatus.connected) setText("offline-msg", "Stream fermo: nessun frame da 2 s");
+
+}
+
+let linkStatus = { connected: false };
+function setLink(st) {
+  linkStatus = st;
+  const dot = $("link-dot");
+  dot.className = "dot " + (st.connected ? "ok" : st.error ? "" : "warn");
+  setText("link-text", `${(st.mode || "").toUpperCase()} · ${st.connected ? "LINKED" : st.error || "CONNECTING"}`);
+  if (!st.connected) { $("offline").classList.remove("d-none"); setText("offline-msg", st.error || "In attesa del gioco su 127.0.0.1:2942…"); }
+}
+
+function connect() {
+  const es = new EventSource("/api/stream");
+  es.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === "status") setLink(msg.data);
+    else if (msg.type === "frame") {
+      latest = msg.data; dirty = true; lastFrameAt = Date.now();
+      pushEvents(msg.data.events?.events);
+    }
+  };
+  es.onerror = () => setLink({ connected: false, error: "server HTTP non raggiungibile", mode: "?" });
+}
+
+// ---------------------------------------------------------------- actions
+let allActions = [];
+async function loadActions() {
+  try {
+    const r = await fetch("/api/actions").then((x) => x.json());
+    allActions = r.actions || [];
+    if (r.error) setText("act-result", r.error);
+  } catch (e) { setText("act-result", String(e)); }
+  drawActions();
+}
+function drawActions() {
+  const q = $("act-filter").value.toLowerCase();
+  const list = allActions.filter((a) => !q || a.action_name.toLowerCase().includes(q) || (a.category || "").toLowerCase().includes(q));
+  $("actions").innerHTML = list.map((a) =>
+    `<button class="btn-pip ${a.holdable ? "hold" : ""}" data-a="${esc(a.action_name)}" data-h="${a.holdable ? 1 : 0}" title="${esc(a.category || "")}${a.holdable ? " · Shift+click = hold 1.5 s" : ""}">${esc(a.action_name.replace(/^v_/, ""))}</button>`
+  ).join("") || '<span class="dim small">nessuna azione (attiva “Game Telemetry Actions”)</span>';
+}
+$("act-filter").addEventListener("input", drawActions);
+$("act-refresh").addEventListener("click", loadActions);
+$("actions").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button[data-a]");
+  if (!b) return;
+  const body = { action_name: b.dataset.a };
+  if (b.dataset.h === "1" && ev.shiftKey) body.hold_ms = 1500;
+  const r = await fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((x) => x.json());
+  setText("act-result", `${body.action_name} → ${enumShort(r.status, "TRIGGER_GAME_ACTION_STATUS_")} ${r.message || ""}`);
+});
+
+connect();
+loadActions();
+setInterval(render, 50);

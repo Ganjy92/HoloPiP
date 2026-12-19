@@ -1,0 +1,4 @@
+# Solo per la modalita' LIVE (la --demo usa solo la libreria standard)
+grpcio>=1.60
+grpcio-tools>=1.60
+protobuf>=4.25

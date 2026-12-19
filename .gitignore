@@ -1,0 +1,7 @@
+# proto dell'SDK Star Citizen: scaricali dallo SDK ufficiale (vedi README)
+proto/**/*.proto
+_generated/
+__pycache__/
+*.pyc
+.venv/
+.claude/
