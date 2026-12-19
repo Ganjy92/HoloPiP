@@ -21,17 +21,20 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import ipaddress
 import json
 import math
 import os
 import queue
 import random
+import socket
 import sys
 import threading
 import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -455,8 +458,43 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, fmt, *args):  # meno rumore in console
-        if "/api/stream" not in (args[0] if args else ""):
+        # str(): per gli errori (404…) il primo argomento è un numero, non la riga della richiesta
+        if "/api/stream" not in (str(args[0]) if args else ""):
             super().log_message(fmt, *args)
+
+    # ---- protezioni per chi apre la pagina da un browser -------------------
+    def _host_allowed(self) -> bool:
+        """Contro il DNS rebinding: accetta solo Host che sono IP, localhost o nomi locali.
+
+        Un sito malevolo può far risolvere il proprio dominio a 127.0.0.1, ma il browser
+        continua a mandare il suo dominio nell'header Host: qui lo rifiutiamo.
+        """
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host.startswith("["):                      # [::1]:8642
+            name = host[1:host.find("]")] if "]" in host else ""
+        else:
+            name = host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+        if not name:
+            return False
+        if name == "localhost" or name.endswith((".localhost", ".local")):
+            return True
+        if name in (socket.gethostname().lower(), socket.gethostname().lower().split(".")[0]):
+            return True
+        try:
+            ipaddress.ip_address(name)
+            return True
+        except ValueError:
+            return False
+
+    def _same_origin(self) -> bool:
+        """Contro il CSRF: un POST con Origin deve arrivare dalla pagina stessa."""
+        origin = self.headers.get("Origin")
+        if origin is None:                            # curl, script locali: nessun Origin
+            return True
+        return urlsplit(origin).netloc.lower() == (self.headers.get("Host") or "").lower()
+
+    def _forbidden(self, why: str):
+        return self._json({"error": why}, HTTPStatus.FORBIDDEN)
 
     def _json(self, obj, code=HTTPStatus.OK):
         body = json.dumps(obj).encode()
@@ -467,11 +505,14 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if not self._host_allowed():
+            return self._forbidden("host not allowed")
         if self.path == "/api/stream":
             return self._sse()
         if self.path == "/api/state":
-            with HUB.lock:
-                return self._json({"status": HUB.status, "frame": HUB.latest, "events": HUB.events})
+            with HUB.lock:  # copia sotto lock, scrittura fuori: un client lento non blocca l'hub
+                snap = {"status": dict(HUB.status), "frame": HUB.latest, "events": list(HUB.events)}
+            return self._json(snap)
         if self.path == "/api/actions":
             try:
                 return self._json({"actions": SOURCE.list_actions()})
@@ -480,13 +521,30 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if not self._host_allowed():
+            return self._forbidden("host not allowed")
         if self.path != "/api/action":
             return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
-        length = int(self.headers.get("Content-Length", 0))
+        # application/json obbligatorio: da un altro sito il browser deve fare un preflight
+        # CORS, che questo server non autorizza. Insieme al controllo di Origin blocca il CSRF.
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            return self._json({"error": "Content-Type must be application/json"},
+                              HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+        if not self._same_origin():
+            return self._forbidden("cross-origin request")
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            length = -1
+        if not 0 <= length <= 4096:
+            return self._json({"error": "bad Content-Length"}, HTTPStatus.BAD_REQUEST)
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
-            name = str(body["action_name"])
-            res = SOURCE.trigger(name, body.get("hold_ms"))
+            name = str(body["action_name"])[:128]
+            hold = body.get("hold_ms")
+            hold = max(0, min(int(hold), 10_000)) if hold else None
+            res = SOURCE.trigger(name, hold)
             return self._json(res)
         except Exception as e:
             return self._json({"status": "ERROR", "message": str(e)}, HTTPStatus.BAD_GATEWAY)

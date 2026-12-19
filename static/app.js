@@ -286,7 +286,7 @@ function renderWeapons(w) {
     return `<li style="opacity:${x.contained_in_preset ? 1 : .45}"><span title="${esc(x.name)}">${esc(weaponName(x.name))}</span><span class="st" style="color:${st[1]}">${st[0]}</span></li>`;
   }).join("") || '<li class="dim">—</li>';
   $("w-cm").innerHTML = (w.countermeasures || []).map((c) =>
-    `<div class="cell"><div class="lbl">${c.type?.includes("DECOY") ? "DECOY" : "NOISE"}</div><div class="val">${c.amount ?? 0}</div></div>`).join("");
+    `<div class="cell"><div class="lbl">${c.type?.includes("DECOY") ? "DECOY" : "NOISE"}</div><div class="val">${esc(c.amount ?? 0)}</div></div>`).join("");
 }
 
 function renderDebug(d) {

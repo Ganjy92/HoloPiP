@@ -1,31 +1,36 @@
-# API HTTP
+# HTTP API
 
-Base URL: `http://127.0.0.1:8642`. Puoi cambiarla con `--host` e `--port`.
-Le risposte sono in JSON e non c'è autenticazione: la pagina ascolta solo in locale, salvo `--host 0.0.0.0`.
+**English** · [Italiano](API.it.md)
 
-| Metodo | Path | Descrizione |
+Base URL: `http://127.0.0.1:8642`. You can change it with `--host` and `--port`.
+Responses are JSON and there is no authentication: the page only listens locally, unless you use `--host 0.0.0.0`.
+
+Every request must use an IP address, `localhost`, a `.local` name or the PC's name as its host. Any other
+`Host` header gets `403`: this blocks DNS rebinding from websites open in your browser.
+
+| Method | Path | Description |
 |---|---|---|
 | GET | `/` | dashboard |
-| GET | `/api/stream` | flusso in tempo reale (Server-Sent Events) |
-| GET | `/api/state` | istantanea: stato, ultimo frame, ultimi eventi |
-| GET | `/api/actions` | azioni che si possono inviare al gioco |
-| POST | `/api/action` | invia un'azione al gioco |
+| GET | `/api/stream` | real-time stream (Server-Sent Events) |
+| GET | `/api/state` | snapshot: status, latest frame, latest events |
+| GET | `/api/actions` | actions you can send to the game |
+| POST | `/api/action` | send an action to the game |
 
 ## `GET /api/stream`
 
-`Content-Type: text/event-stream`. Ogni messaggio è una riga `data:` con un oggetto JSON:
+`Content-Type: text/event-stream`. Each message is a `data:` line holding a JSON object:
 
 ```json
 {"type": "status", "data": {"mode": "live", "connected": true, "error": null, "endpoint": "127.0.0.1:2942"}}
 {"type": "frame",  "data": { "header": {…}, "game": {…}, "actor": {…}, "vehicle": {…}, "weapons": {…}, "events": {…} }}
 ```
 
-- `status` arriva subito alla connessione e poi a ogni cambio di stato: connesso, errore, riconnessione.
-  `mode` vale `demo` o `live`.
-- `frame` è il `TelemetryStreamResponse` del gioco convertito in JSON, a circa 20 Hz. La struttura è descritta in
-  [TELEMETRY.md](TELEMETRY.md).
+- `status` arrives as soon as you connect, then on every status change: connected, error, reconnecting.
+  `mode` is `demo` or `live`.
+- `frame` is the game's `TelemetryStreamResponse` converted to JSON, at about 20 Hz. Its structure is described
+  in [TELEMETRY.md](TELEMETRY.md).
 
-Esempio in JavaScript:
+JavaScript example:
 
 ```js
 const es = new EventSource("http://127.0.0.1:8642/api/stream");
@@ -35,7 +40,7 @@ es.onmessage = (e) => {
 };
 ```
 
-Esempio in Python, solo con la libreria standard:
+Python example, standard library only:
 
 ```python
 import json, urllib.request
@@ -53,12 +58,12 @@ with urllib.request.urlopen("http://127.0.0.1:8642/api/stream") as r:
 ```json
 {
   "status": {"mode": "live", "connected": true, "error": null, "endpoint": "127.0.0.1:2942"},
-  "frame":  { … ultimo frame, null se non ne è ancora arrivato nessuno … },
+  "frame":  { … latest frame, null if none has arrived yet … },
   "events": [ {"t": 1797700000.12, "type": "GAME_EVENT_TYPE_ACTOR_ENTER_SEAT"}, … ]
 }
 ```
 
-`events` contiene gli ultimi 50 eventi; `t` è il timestamp Unix in secondi del server.
+`events` holds the last 50 events; `t` is the server's Unix timestamp in seconds.
 
 ```powershell
 (Invoke-RestMethod http://127.0.0.1:8642/api/state).frame.actor.vitals.heart_rate
@@ -73,8 +78,8 @@ with urllib.request.urlopen("http://127.0.0.1:8642/api/stream") as r:
 ]}
 ```
 
-In live, l'elenco arriva da `ListTriggerableActions` del gioco. Se il gioco non risponde, la risposta è
-`502` con `{"error": "…", "actions": []}`.
+In live mode the list comes from the game's `ListTriggerableActions`. If the game doesn't respond, the response
+is `502` with `{"error": "…", "actions": []}`.
 
 ## `POST /api/action`
 
@@ -85,29 +90,39 @@ Body:
 {"action_name": "v_invoke_ping", "hold_ms": 1500}
 ```
 
-`hold_ms` è facoltativo e vale solo per le azioni `holdable`; il gioco lo limita a 10 secondi.
+`hold_ms` is optional and only applies to `holdable` actions; it is capped at 10 seconds.
 
-Risposta:
+Request rules, which protect against CSRF from other websites:
+
+| Requirement | Otherwise |
+|---|---|
+| `Content-Type: application/json` | `415` |
+| `Origin`, if present, matches the `Host` (the request comes from the dashboard itself) | `403` |
+| body of 4 KB at most | `400` |
+
+Scripts that send no `Origin`, such as `curl` or PowerShell, work as long as they send `application/json`.
+
+Response:
 
 ```json
 {"status": "TRIGGER_GAME_ACTION_STATUS_OK", "message": ""}
 ```
 
-| `status` | Significato |
+| `status` | Meaning |
 |---|---|
-| `…_OK` | azione eseguita |
-| `…_UNKNOWN_ACTION` | nome inesistente |
-| `…_MAP_INACTIVE` | azione non disponibile nella situazione attuale, per esempio un comando della nave mentre sei a piedi |
-| `…_RATE_LIMITED` | inviata troppo di recente, oppure un "hold" è ancora in corso |
-| `…_HOLD_NOT_ALLOWED` | `hold_ms` usato su un'azione che non si può tenere premuta |
-| `…_FILTERED` | il gioco la blocca in questo momento: menu, cutscene, pilota a terra |
-| `…_FAILED` | errore generico |
+| `…_OK` | action performed |
+| `…_UNKNOWN_ACTION` | no action with that name |
+| `…_MAP_INACTIVE` | not available in the current situation, for example a ship command while on foot |
+| `…_RATE_LIMITED` | sent too recently, or a hold is still in progress |
+| `…_HOLD_NOT_ALLOWED` | `hold_ms` used on an action that can't be held |
+| `…_FILTERED` | the game is blocking it right now: menu, cutscene, pilot downed |
+| `…_FAILED` | generic error |
 
-Se il server non raggiunge il gioco, la risposta è `502` con `{"status": "ERROR", "message": "…"}`.
+If the server can't reach the game, the response is `502` with `{"status": "ERROR", "message": "…"}`.
 
 ```powershell
 Invoke-RestMethod -Method Post http://127.0.0.1:8642/api/action -ContentType application/json -Body '{"action_name":"v_deploy_landing_system"}'
 ```
 
-> Il gioco limita molto la frequenza delle azioni. Inviale solo in risposta a un'azione dell'utente, per
-> esempio la pressione di un tasto, mai in ciclo.
+> The game strictly rate-limits actions. Send them only in response to something the user does, such as
+> pressing a button, never in a loop.

@@ -1,1 +1,3 @@
-Copia qui i file .proto dello Star Citizen SDK (vedi README).
+Copy the Star Citizen SDK's `.proto` files here, keeping their subfolders (see the main README).
+
+[Italiano](README.it.md)

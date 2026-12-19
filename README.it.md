@@ -1,0 +1,211 @@
+# StarCitizen-PyDeck
+
+[English](README.md) · **Italiano**
+
+Dashboard locale per la **Game Telemetry** di Star Citizen: un piccolo server Python legge i dati che il gioco
+espone in tempo reale e li mostra in una pagina web in stile PiP/MFD, da tenere su un secondo monitor, un
+tablet o un pannello del simpit. Dalla stessa pagina si possono inviare al gioco i comandi non di combattimento
+(carrello, luci, master mode, porte…).
+
+![Dashboard in modalità demo](docs/img/dashboard.jpg)
+
+> Questo progetto è non ufficiale e indipendente: non è approvato né supportato da Roberts Space Industries o
+> Cloud Imperium Games. È uno strumento gratuito e non commerciale per Star Citizen, basato sul
+> [Telemetry API](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/telemetry/) pubblicato con
+> l'Alpha 5.0 ([annuncio](https://robertsspaceindustries.com/en/comm-link/transmission/21500-Introducing-Telemetry-StarDeck)).
+>
+> *This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries
+> or Cloud Imperium Games.*
+
+## Cosa mostra
+
+| Pannello | Dati |
+|---|---|
+| **Biometrics** | salute, ossigeno, fame, sete, temperatura corporea, battito (con tracciato), gravità, pressione, temperatura esterna, radiazioni, atmosfera respirabile, intossicazione |
+| **Location** | gerarchia (sistema › pianeta › luogo), giurisdizione, zona di armistizio, CrimeStat, saldo aUEC, ruolo nell'equipaggio |
+| **Tracked contract** | titolo, committente, obiettivo corrente, avanzamento, tempo rimasto |
+| **Vehicle** | nome e costruttore, master mode, modalità operatore, scudi per faccia, scafo, idrogeno, carburante quantum, luci, porte, pannello delle 10 spie di allarme |
+| **Flight instruments** | bussola, velocità (in *c* durante il quantum), G attuali e di picco, quota, radar altimetro, variometro, densità atmosferica, carrello, VTOL, boost, stato degli assist IFCS |
+| **Quantum drive** | stato, destinazione, ETA, distanza, spool, calibrazione |
+| **Weapons** | gruppo attivo, stato di ogni arma, flare e chaff |
+| **Power** | stato dei gruppi di alimentazione |
+| **Commands** | elenco delle azioni attivabili, con filtro; *Shift+clic* tiene premute quelle "holdable" |
+| **Event log** | spawn, morte, a terra, entrata e uscita dal sedile |
+| **System / Network** | FPS, frame time, GPU, VRAM, ping, perdita pacchetti, banda, prestazioni del server, shard |
+
+## Avvio rapido (demo)
+
+Serve solo Python 3.10 o successivo, senza altre dipendenze. I dati sono simulati, così si può provare la UI senza il gioco.
+
+```powershell
+python server.py --demo
+```
+
+Apri <http://127.0.0.1:8642>. In alto a sinistra compare **DEMO · LINKED**.
+
+## Collegamento al gioco
+
+1. **Dipendenze**
+
+   ```powershell
+   pip install -r requirements.txt
+   ```
+
+2. **File `.proto`.** Scarica lo Star Citizen SDK della tua versione del gioco da
+   <https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/> e copia i file `.proto` nella cartella
+   [`proto/`](proto/), mantenendo le sottocartelle. Il server li compila all'avvio in `_generated/`.
+   Non sono inclusi nel repository: sono di CIG e cambiano a ogni release del gioco.
+
+3. **Attiva la telemetria in gioco.** Vai in *Options › Comms, FOIP, VR & Head Tracking* e imposta:
+   - **Game Telemetry**: `Yes` (obbligatoria);
+   - **Game Telemetry Actions**: `Yes` per usare il pannello Commands;
+   - **Game Telemetry Debug Info**: `Yes` per il pannello System / Network.
+
+   Poi copia la **Game Telemetry Passphrase**.
+
+   In alternativa, aggiungi queste righe a `StarCitizen\LIVE\user.cfg`:
+
+   ```ini
+   server.game.telemetry.enabled = 1
+   server.game.telemetry.passphrase = LaTuaPassphrase
+   server.game.telemetry.trigger.actions.enabled = 1
+   server.game.telemetry.debug.displayinfo = 1
+   ```
+
+4. **Salva la passphrase** nel file `.passphrase` accanto a `server.py`, sulla prima riga.
+   Le righe che iniziano con `#` sono ignorate. Il file è escluso da git.
+
+   Il server rilegge il file a ogni riconnessione: se rigeneri la passphrase in gioco, aggiorna il file e
+   salvalo, senza riavviare nulla.
+
+5. **Avvia il server**
+
+   ```powershell
+   python server.py
+   ```
+
+   Ora in alto compare **LIVE · LINKED**.
+
+   In alternativa puoi passare la passphrase con `--passphrase` o con la variabile d'ambiente
+   `SC_TELEMETRY_PASSPHRASE`, che hanno la precedenza sul file. Il file però è più sicuro: la passphrase non
+   finisce nella cronologia della shell.
+
+> **Windows e percorsi lunghi.** Se `import grpc` fallisce con *"Nome del file o estensione troppo lunga"*,
+> il progetto o il suo ambiente Python stanno in un percorso troppo lungo. Spostali in una cartella più vicina
+> alla radice, per esempio `C:\dev\StarCitizen-PyDeck`.
+
+### Opzioni
+
+| Opzione | Default | |
+|---|---|---|
+| `--demo` | off | dati simulati, nessun gioco né dipendenze |
+| `--passphrase-file` | `.passphrase` | file con la passphrase nella prima riga |
+| `--passphrase` | `$SC_TELEMETRY_PASSPHRASE` | passphrase da riga di comando; ha la precedenza sul file |
+| `--endpoint` | `127.0.0.1:2942` | indirizzo del servizio di telemetria |
+| `--host` | `127.0.0.1` | interfaccia della pagina web; `0.0.0.0` per aprirla da un tablet in LAN |
+| `--port` | `8642` | porta della pagina web |
+
+## Usarla da iPad o tablet
+
+La dashboard è una pagina web: qualsiasi tablet o telefono sulla stessa rete di casa può aprirla. Provato su iPad
+con il gioco 5.0.4.
+
+1. **Avvia il server in ascolto sulla rete locale**
+
+   ```powershell
+   python server.py --host 0.0.0.0
+   ```
+
+2. **Trova l'indirizzo del PC**
+
+   ```powershell
+   Get-NetIPAddress -AddressFamily IPv4 | Where-Object PrefixOrigin -eq Dhcp
+   ```
+
+   Di solito è del tipo `192.168.1.x`.
+
+3. **Apri la dashboard dal tablet:** `http://<IP-del-PC>:8642`.
+   Spesso funziona anche il nome del PC: `http://<nome-del-PC>.local:8642`.
+
+Il server legge sempre il gioco in locale su `127.0.0.1:2942`: verso la rete esce solo la pagina web.
+Il servizio di telemetria del gioco può restare su *Local Only*.
+
+### Se il tablet non si collega
+
+- **Tipo di rete.** Su una rete *Pubblica*, Windows blocca le connessioni in entrata. Impostala come *Privata*
+  da *Impostazioni › Rete e Internet › Ethernet (o Wi-Fi) › Tipo di profilo di rete*.
+- **Firewall.** Al primo avvio con `--host 0.0.0.0` Windows chiede se consentire Python: accetta per le reti
+  private. Se hai chiuso la finestra, aggiungi una regola in entrata per la porta TCP 8642, profilo Privato.
+- **VPN.** Alcune VPN bloccano i dispositivi della rete di casa. Su NordVPN, per esempio, è l'opzione
+  *Invisibilità sulla LAN*.
+- **Stessa rete.** Il tablet deve essere sulla stessa rete del PC, non su una rete ospiti né sui dati mobili.
+
+### Per usarlo come pannello fisso
+
+- **Indirizzo stabile.** Fai una *prenotazione DHCP* per il PC sul router, così l'IP non cambia ai riavvii.
+  Non serve un DNS.
+- **Icona sulla schermata Home.** In Safari: *Condividi › Aggiungi alla schermata Home*.
+- **Schermo sempre acceso.** Su iPad: *Impostazioni › Schermo e luminosità › Blocco automatico › Mai*.
+  In alternativa usa *Accesso Guidato*, che blocca l'iPad sulla dashboard.
+- **Layout.** Su un iPad in verticale i pannelli sono disposti su due colonne e si scorre la pagina.
+
+> **Attenzione:** la dashboard non ha autenticazione. Con `--host 0.0.0.0` chiunque sulla stessa rete può
+> aprirla **e inviare comandi al gioco**, come luci, carrello e porte. Usala così solo sulla rete di casa.
+> Per tornare solo locale, riavvia senza `--host`.
+
+## Problemi comuni
+
+| Messaggio | Causa e soluzione |
+|---|---|
+| `UNAVAILABLE: gioco non avviato o Game Telemetry = No` | Il gioco è chiuso, la telemetria è spenta oppure un firewall blocca la porta 2942 in locale. |
+| `UNAUTHENTICATED: passphrase errata o rigenerata` | Copia di nuovo la passphrase nel file `.passphrase`: se la rigeneri in gioco, quella vecchia smette di funzionare. Il server si ricollega da solo. |
+| `RESOURCE_EXHAUSTED` | Troppi tentativi con una passphrase sbagliata: il gioco blocca le chiamate per circa un secondo. |
+| `Nessun .proto in …/proto` | Mancano i file dello SDK (passo 2). |
+| Banner **NO SIGNAL** con il gioco collegato | Il flusso è fermo da più di 2 secondi, per esempio durante un caricamento. |
+| Pannello **Commands** vuoto | *Game Telemetry Actions* è spenta. |
+| Pannello **System / Network** vuoto | *Game Telemetry Debug Info* è spenta. |
+
+## Documentazione
+
+- [Architettura](docs/ARCHITECTURE.it.md): come funzionano server, flusso dati e frontend, e come estenderli.
+- [API HTTP](docs/API.it.md): endpoint, formato degli eventi SSE, esempi in JavaScript, Python e PowerShell.
+- [Dati di telemetria](docs/TELEMETRY.it.md): campi del frame usati dalla dashboard, con unità e valori.
+
+## I tuoi dati
+
+- **Cosa legge:** la telemetria che il gioco invia sul tuo PC: parametri vitali, posizione, nave, armi, saldo,
+  handle del giocatore e, se le attivi, statistiche di debug.
+- **Dove va:** solo alla pagina della dashboard, sul tuo PC o su un dispositivo della rete locale se avvii con
+  `--host 0.0.0.0`. Niente viene inviato su internet, raccolto o condiviso.
+- **Cosa conserva:** l'ultimo frame e gli ultimi 50 eventi, solo in memoria. Su disco non scrive nulla, a parte
+  il tuo file `.passphrase`. Quando fermi il server sparisce tutto.
+- **Richieste esterne:** la pagina scarica Bootstrap da `cdn.jsdelivr.net` e i font da Google Fonts, quindi
+  questi servizi vedono il tuo indirizzo IP. A loro non arriva nessun dato di telemetria.
+- **Comandi:** la dashboard invia un comando al gioco solo quando clicchi il suo pulsante. Gli aggiornamenti
+  della telemetria non fanno mai partire un comando da soli.
+
+## Supporto
+
+Per segnalare un problema o fare una domanda apri una
+[issue su GitHub](https://github.com/Ganjy92/StarCitizen-PyDeck/issues). Non incollare la passphrase né
+screenshot che la mostrano.
+
+## Sicurezza e uso consentito
+
+- Il servizio di telemetria del gioco **non è cifrato**: lascialo su *Local Only*. Il nostro server lo legge
+  comunque in locale.
+- La dashboard **non ha autenticazione**. Con `--host 0.0.0.0` chiunque sulla stessa rete può leggere i dati
+  **e inviare comandi al gioco**: fallo solo su reti fidate.
+- Il server blocca gli altri siti aperti nel tuo browser: rifiuta le richieste con un header `Host` che non sia
+  un indirizzo IP, `localhost` o un nome locale (contro il DNS rebinding), e i comandi che non arrivano dalla
+  pagina stessa (contro il CSRF).
+- La passphrase sta nel file `.passphrase`, escluso da git. Non pubblicarla e non incollarla in issue o screenshot.
+- I comandi sono limitati dal gioco: inviali solo su azione dell'utente, mai in ciclo o a tempo.
+- CIG consente la telemetria per integrazioni hardware e app di supporto. Non va usata per automatizzare il
+  gameplay o ottenere vantaggi sleali.
+- Se modifichi o ridistribuisci questo strumento, valgono anche per te gli
+  [Star Citizen Developer Terms](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/)
+  inclusi nello SDK: solo uso gratuito e non commerciale, nome e grafica tuoi, e l'avviso "non ufficiale e
+  indipendente" riportato sopra.
+- L'API può cambiare a ogni release del gioco, senza garanzia di compatibilità: aggiorna i `.proto` dello SDK
+  quando esce una nuova versione.
