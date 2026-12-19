@@ -23,12 +23,22 @@
     </div>
     <div class="ms-auto d-none d-md-flex gap-4 mono small">
       <div><span class="lbl">STATE</span> <span id="g-state">—</span></div>
-      <div><span class="lbl">MODE</span> <span id="g-mode">—</span></div>
-      <div><span class="lbl">SHARD</span> <span id="g-shard">—</span></div>
+      <div class="d-none d-lg-block"><span class="lbl">MODE</span> <span id="g-mode">—</span></div>
+      <div class="d-none d-lg-block"><span class="lbl">SHARD</span> <span id="g-shard">—</span></div>
       <div class="d-none d-xl-block"><span class="lbl">SEQ</span> <span id="g-seq">—</span></div>
       <div class="d-none d-xl-block"><span class="lbl">UTC</span> <span id="g-time">—</span></div>
     </div>
+    <button id="page-toggle" class="btn-pip btn-sm page-toggle ms-auto ms-md-0" title="One panel per page (P)">▣ PiP</button>
   </nav>
+
+  <!-- modalità pagina: un pannello per volta a tutto schermo -->
+  <div id="pagebar" class="pagebar d-none">
+    <button class="ap-arrow" data-pd="-1" title="Previous page (A)">◀</button>
+    <div id="page-tabs" class="page-tabs"></div>
+    <span id="page-idx" class="mono small dim"></span>
+    <button class="ap-arrow" data-pd="1" title="Next page (D)">▶</button>
+    <span class="page-keys"><kbd>A</kbd><kbd>D</kbd> page · <kbd>1</kbd>–<kbd>9</kbd> jump · <kbd>P</kbd> exit</span>
+  </div>
 
   <main class="container-fluid py-3">
     <div class="row g-3">
@@ -90,7 +100,7 @@
 
       <!-- ===== Colonna centrale: veicolo ===== -->
       <div class="col-xl-6 col-lg-7">
-        <section class="pip" data-title="VEHICLE">
+        <section class="pip" data-title="VEHICLE" data-label="VEHICLE">
           <header class="pip-h">
             <span><span id="v-name">NESSUN VEICOLO</span> <small id="v-manu" class="dim"></small></span>
             <span class="d-flex gap-2"><span id="v-mm" class="tag">—</span><span id="v-opmode" class="tag">—</span></span>

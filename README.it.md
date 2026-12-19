@@ -53,6 +53,25 @@ Il pulsante ▦ nell'intestazione del pannello, o il tasto <kbd>V</kbd>, alterna
 Il riquadro lampeggia di verde quando il gioco accetta il comando e di rosso quando lo rifiuta. I tasti agiscono
 solo sulla pagina della dashboard, non sul gioco, e vengono ignorati mentre scrivi nel filtro.
 
+### Modalità pagina: un pannello per pagina
+
+Il pulsante **▣ PiP** in alto a destra, o il tasto <kbd>P</kbd>, mostra un pannello per volta a tutto schermo,
+come le pagine di un MFD: Biometrics, Location, Contract, Vehicle, Flight, Quantum, Weapons, Power, Commands,
+Event log e System. Sotto la barra in alto compare l'elenco delle pagine. Premi **▦ ALL** o di nuovo <kbd>P</kbd>
+per tornare a vedere tutti i pannelli. La pagina ricorda la modalità e l'ultima pagina aperta.
+
+![Pannello Vehicle in modalità pagina](docs/img/page-mode.jpg)
+
+| In modalità pagina | Tastiera | Touch / mouse |
+|---|---|---|
+| pagina successiva / precedente | <kbd>D</kbd> / <kbd>A</kbd>, anche <kbd>E</kbd> / <kbd>Q</kbd> e <kbd>→</kbd> / <kbd>←</kbd> | swipe a sinistra/destra, frecce ◀ ▶ o le schede delle pagine |
+| andare a una pagina | <kbd>1</kbd>–<kbd>9</kbd> | tocca la sua scheda |
+| tornare a tutti i pannelli | <kbd>P</kbd> | **▦ ALL** |
+
+Sulla pagina Commands in vista PiP, <kbd>Q</kbd>/<kbd>E</kbd>, le frecce e lo swipe agiscono sui comandi come
+descritto sopra; per cambiare pagina usa <kbd>A</kbd>/<kbd>D</kbd> o le schede. I tasti dei comandi funzionano
+solo mentre la pagina Commands è sullo schermo, quindi <kbd>Invio</kbd> non invia mai un comando da un'altra pagina.
+
 ## Avvio rapido (demo)
 
 Serve solo Python 3.10 o successivo, senza altre dipendenze. I dati sono simulati, così si può provare la UI senza il gioco.

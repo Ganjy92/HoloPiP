@@ -258,3 +258,45 @@ body {
 .cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 1399px) { .val-xl { font-size: 1.6rem; } }
 @media (max-width: 575px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } .annun { grid-template-columns: repeat(5, 1fr); font-size: .7rem; } }
+
+/* ---------- Modalità pagina: un pannello per volta a tutto schermo ---------- */
+.page-toggle { white-space: nowrap; flex-shrink: 0; }
+.topbar .brand { white-space: nowrap; flex-shrink: 0; }
+.topbar > .ms-auto { min-width: 0; overflow: hidden; }
+.page-toggle.on { background: var(--holo); color: var(--bg); box-shadow: 0 0 10px var(--holo); }
+.pagebar {
+  position: sticky; top: 52px; z-index: 19; display: flex; align-items: center; gap: .5rem;
+  padding: .35rem .75rem; background: rgba(4,9,13,.92); border-bottom: 1px solid rgba(79,216,255,.25);
+  backdrop-filter: blur(6px);
+}
+.pagebar.d-none { display: none !important; }
+.page-tabs { flex: 1; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.page-tabs::-webkit-scrollbar { display: none; }
+.page-tabs .ap-cat { font-size: .7rem; padding: .3rem .55rem; }
+.page-keys { font-family: var(--mono); font-size: .6rem; color: var(--holo-dim); white-space: nowrap; }
+.page-keys kbd {
+  background: none; border: 1px solid var(--holo-dim); color: var(--holo); border-radius: 0;
+  padding: 0 .25rem; font-size: .6rem; box-shadow: none;
+}
+@media (hover: none), (max-width: 991px) { .page-keys { display: none; } }
+
+/* le righe/colonne della griglia spariscono: resta solo il pannello attivo */
+body.page-mode main > .row,
+body.page-mode main > .row > [class*="col-"],
+body.page-mode main > .row > [class*="col-"] > .row,
+body.page-mode main > .row > [class*="col-"] > .row > [class*="col-"] { display: contents; }
+body.page-mode { --pz: 1; --chrome: 140px; }
+@media (min-width: 992px)  { body.page-mode { --pz: 1.2; } }
+@media (min-width: 1400px) { body.page-mode { --pz: 1.4; } }
+body.page-mode main section.pip { display: none; margin-top: 0 !important; }
+body.page-mode main section.pip.page-on {
+  display: block; zoom: var(--pz);
+  min-height: calc((100vh - var(--chrome)) / var(--pz));
+  animation: page-in .25s ease-out;
+}
+@keyframes page-in { from { opacity: 0; transform: translateX(12px); } }
+/* a pagina intera le liste possono usare tutta l'altezza */
+body.page-mode .page-on .events,
+body.page-mode .page-on .actions,
+body.page-mode .page-on .ap-grid { max-height: calc((100vh - var(--chrome) - 190px) / var(--pz)); }
+body.page-mode .page-on .ap-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }

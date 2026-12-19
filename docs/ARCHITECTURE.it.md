@@ -76,6 +76,9 @@ per tenere aperta la connessione.
   `details` ricevuto.
 - Il pannello comandi raggruppa le azioni per `category`, come elenco o come pagine PiP (una categoria per
   pagina, con navigazione da tastiera e swipe). La vista scelta resta salvata in `localStorage` come `holopip.actView`.
+- La modalità pagina mostra una sola `section.pip` per volta: righe e colonne della griglia diventano
+  `display: contents` e il pannello attivo viene ingrandito con `zoom`. Modalità e pagina sono salvate come
+  `holopip.pageMode` e `holopip.page`. I tasti dei comandi agiscono solo se il pannello Commands è visibile.
 - Se non arrivano frame da più di 2 secondi, o la connessione è persa, compare il banner **NO SIGNAL**.
 
 ### Tema

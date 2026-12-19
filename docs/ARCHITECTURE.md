@@ -74,6 +74,9 @@ Each SSE connection takes one thread; when no frames arrive, the server sends a 
 - The tracked contract arrives in full only once per revision, so `app.js` caches the last `details` it received.
 - The commands panel groups actions by their `category`, as a list or as PiP pages (one category per page,
   keyboard and swipe navigation). The chosen view is saved in `localStorage` under `holopip.actView`.
+- Page mode shows one `section.pip` at a time: the grid rows and columns get `display: contents` and the
+  active panel is scaled with CSS `zoom`. Mode and page are saved as `holopip.pageMode` and `holopip.page`.
+  Command keys only act while the Commands panel is visible.
 - When no frame has arrived for more than 2 seconds, or the connection is lost, the **NO SIGNAL** banner appears.
 
 ### Theme

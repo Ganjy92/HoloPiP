@@ -48,6 +48,25 @@ The ▦ button in the panel header, or the <kbd>V</kbd> key, switches between tw
 The tile flashes green when the game accepts the command and red when it refuses it. The keys only act on the
 dashboard page, not on the game, and they are ignored while you type in the filter.
 
+### Page mode: one panel per page
+
+The **▣ PiP** button at the top right, or the <kbd>P</kbd> key, shows one panel at a time across the whole
+screen, like the pages of an MFD: Biometrics, Location, Contract, Vehicle, Flight, Quantum, Weapons, Power,
+Commands, Event log and System. A bar under the top bar lists the pages. Press **▦ ALL** or <kbd>P</kbd> again to
+see every panel. The page remembers the mode and the last page you opened.
+
+![Vehicle panel in page mode](docs/img/page-mode.jpg)
+
+| In page mode | Keyboard | Touch / mouse |
+|---|---|---|
+| next / previous page | <kbd>D</kbd> / <kbd>A</kbd>, also <kbd>E</kbd> / <kbd>Q</kbd> and <kbd>→</kbd> / <kbd>←</kbd> | swipe left/right, ◀ ▶ arrows or the page tabs |
+| jump to a page | <kbd>1</kbd>–<kbd>9</kbd> | tap its tab |
+| back to all panels | <kbd>P</kbd> | **▦ ALL** |
+
+On the Commands page in PiP view, <kbd>Q</kbd>/<kbd>E</kbd>, the arrows and swipes act on the commands as
+described above; use <kbd>A</kbd>/<kbd>D</kbd> or the tabs to change page. Command keys only work while the
+Commands page is on screen, so <kbd>Enter</kbd> never sends a command from another page.
+
 ## Quick start (demo)
 
 All you need is Python 3.10 or later, with no other dependencies. The data is simulated, so you can try the UI

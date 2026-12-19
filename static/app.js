@@ -537,7 +537,7 @@ document.addEventListener("keydown", (ev) => {
   if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
   const k = ev.key;
   if (k === "v" || k === "V") { setActView(actView === "pip" ? "list" : "pip"); ev.preventDefault(); return; }
-  if (actView !== "pip") return;
+  if (!commandsPipVisible()) return;   // in modalità pagina solo se la pagina Commands è quella visibile
   const c = pip.cats[pip.cat], cur = c ? pip.sel[c] ?? 0 : 0, cols = gridCols();
   const keys = {
     q: () => pipCat(-1), Q: () => pipCat(-1), PageUp: () => pipCat(-1), "[": () => pipCat(-1),
@@ -555,6 +555,80 @@ document.addEventListener("keydown", (ev) => {
   if (keys[k]) { ev.preventDefault(); if (!ev.repeat || k.startsWith("Arrow")) keys[k](); }
 });
 setActView(actView);
+
+// ---------------------------------------------------------------- modalità pagina
+// Un solo pannello per volta a tutto schermo, come le pagine di un MFD; si scorre tra i pannelli
+// con A/D (o Q/E e frecce quando non servono ai comandi), con i numeri, con lo swipe o con le schede.
+const pages = [...document.querySelectorAll("main section.pip")].map((s) => ({
+  el: s, key: s.dataset.title, label: s.dataset.label || s.querySelector(".pip-h > span").textContent.trim(),   // data-label per le intestazioni che cambiano
+}));
+let pageMode = localStorage.getItem("holopip.pageMode") === "1";
+let pageIdx = Math.max(0, pages.findIndex((p) => p.key === localStorage.getItem("holopip.page")));
+$("page-tabs").innerHTML = pages.map((p, i) => `<button class="ap-cat" data-i="${i}">${esc(p.label)}</button>`).join("");
+
+// i tasti del pannello comandi valgono solo se quel pannello si vede
+function commandsPipVisible() {
+  return actView === "pip" && (!pageMode || pages[pageIdx].key === "ACTIONS");
+}
+
+function showPage(i) {
+  pageIdx = (i + pages.length) % pages.length;
+  localStorage.setItem("holopip.page", pages[pageIdx].key);
+  pages.forEach((p, k) => p.el.classList.toggle("page-on", k === pageIdx));
+  document.querySelectorAll("#page-tabs .ap-cat").forEach((b, k) => b.classList.toggle("on", k === pageIdx));
+  setText("page-idx", `${pageIdx + 1}/${pages.length}`);
+  const tab = document.querySelector("#page-tabs .ap-cat.on"), s = $("page-tabs");
+  if (tab) s.scrollLeft = tab.offsetLeft - s.clientWidth / 2 + tab.offsetWidth / 2;
+  window.scrollTo(0, 0);
+  if (pages[pageIdx].key === "ACTIONS" && actView === "pip") drawPipPage();
+}
+
+function setPageMode(on) {
+  pageMode = on;
+  localStorage.setItem("holopip.pageMode", on ? "1" : "0");
+  document.body.classList.toggle("page-mode", on);
+  $("pagebar").classList.toggle("d-none", !on);
+  $("page-toggle").classList.toggle("on", on);
+  $("page-toggle").textContent = on ? "▦ ALL" : "▣ PiP";
+  $("page-toggle").title = on ? "Show all panels (P)" : "One panel per page (P)";
+  if (on) showPage(pageIdx);
+  else { pages.forEach((p) => p.el.classList.remove("page-on")); if (actView === "pip") drawPipPage(); }
+}
+
+$("page-toggle").addEventListener("click", () => setPageMode(!pageMode));
+$("page-tabs").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".ap-cat");
+  if (b) showPage(+b.dataset.i);
+});
+document.querySelectorAll("[data-pd]").forEach((b) => b.addEventListener("click", () => showPage(pageIdx + +b.dataset.pd)));
+
+// registrato dopo quello dei comandi: se i comandi hanno già usato il tasto (defaultPrevented) non cambia pagina
+document.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
+  const k = ev.key;
+  if (k === "p" || k === "P") { ev.preventDefault(); setPageMode(!pageMode); return; }
+  if (!pageMode || ev.defaultPrevented) return;
+  const step = { a: -1, A: -1, d: 1, D: 1, q: -1, Q: -1, e: 1, E: 1, ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[k];
+  if (step) { ev.preventDefault(); if (!ev.repeat) showPage(pageIdx + step); return; }
+  if (/^[1-9]$/.test(k) && +k <= pages.length) { ev.preventDefault(); showPage(+k - 1); }
+});
+
+// swipe orizzontale = pagina successiva/precedente (non sui comandi in vista PiP né sulle schede, che scorrono da sé)
+let pswipe = null;
+document.addEventListener("touchstart", (ev) => {
+  pswipe = null;
+  if (!pageMode || ev.touches.length !== 1) return;
+  if (ev.target.closest("#act-pip-view:not(.d-none), .page-tabs, .ap-cats")) return;
+  pswipe = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+}, { passive: true });
+document.addEventListener("touchend", (ev) => {
+  if (!pswipe) return;
+  const p = ev.changedTouches[0], dx = p.clientX - pswipe.x, dy = p.clientY - pswipe.y;
+  pswipe = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) showPage(pageIdx + (dx < 0 ? 1 : -1));
+});
+setPageMode(pageMode);
 
 connect();
 loadActions();
