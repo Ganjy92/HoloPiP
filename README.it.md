@@ -209,3 +209,18 @@ screenshot che la mostrano.
   indipendente" riportato sopra.
 - L'API può cambiare a ogni release del gioco, senza garanzia di compatibilità: aggiorna i `.proto` dello SDK
   quando esce una nuova versione.
+
+## Licenza
+
+Il codice di questo repository è rilasciato con [licenza MIT](LICENSE): chiunque può usarlo, modificarlo e
+condividerlo.
+
+La licenza copre solo il codice scritto per questo progetto. Star Citizen, la sua API di telemetria, i file
+`.proto` dello SDK e tutti i nomi e loghi collegati appartengono a Cloud Imperium Games e non sono inclusi né
+concessi qui. Se usi questo strumento con il gioco, o ne pubblichi una versione modificata, devi rispettare anche
+gli [Star Citizen Developer Terms](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/). In breve:
+
+- deve restare gratuito: niente costi, pubblicità, sponsorizzazioni o paywall;
+- usa nome e grafica tuoi, senza nomi o loghi di CIG;
+- indica che è non ufficiale e indipendente, né approvato né supportato da RSI o CIG;
+- invia comandi al gioco solo quando il giocatore li attiva volontariamente, mai per automatizzare il gameplay.

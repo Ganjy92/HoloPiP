@@ -210,3 +210,17 @@ screenshots that show it.
   "unofficial and independent" notice above.
 - The API can change with every game release, with no compatibility guarantee: update the SDK's `.proto` files
   when a new release comes out.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE): anyone can use, modify and share it.
+
+This covers only the code written for this project. Star Citizen, its telemetry API, the SDK `.proto` files and
+all related names and logos belong to Cloud Imperium Games and are not included or licensed here. If you use
+this tool with the game, or publish a modified version, you must also follow the
+[Star Citizen Developer Terms](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/). In short:
+
+- keep it free: no fees, ads, sponsorships or paywalls;
+- use your own name and branding, without CIG names or logos;
+- mark it as unofficial and independent, neither endorsed nor supported by RSI or CIG;
+- send game commands only when the player deliberately triggers them, never to automate gameplay.
