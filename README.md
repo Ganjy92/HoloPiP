@@ -99,6 +99,54 @@ Apri <http://127.0.0.1:8642>. In alto a sinistra compare **DEMO · LINKED**.
 | `--host` | `127.0.0.1` | interfaccia della pagina web; `0.0.0.0` per aprirla da un tablet in LAN |
 | `--port` | `8642` | porta della pagina web |
 
+## Usarla da iPad o tablet
+
+La dashboard è una pagina web: qualsiasi tablet o telefono sulla stessa rete di casa può aprirla. Provato su iPad
+con il gioco 5.0.4.
+
+1. **Avvia il server in ascolto sulla rete locale**
+
+   ```powershell
+   python server.py --host 0.0.0.0
+   ```
+
+2. **Trova l'indirizzo del PC**
+
+   ```powershell
+   Get-NetIPAddress -AddressFamily IPv4 | Where-Object PrefixOrigin -eq Dhcp
+   ```
+
+   Di solito è del tipo `192.168.1.x`.
+
+3. **Apri la dashboard dal tablet:** `http://<IP-del-PC>:8642`.
+   Spesso funziona anche il nome del PC: `http://<nome-del-PC>.local:8642`.
+
+Il server legge sempre il gioco in locale su `127.0.0.1:2942`: verso la rete esce solo la pagina web.
+Il servizio di telemetria del gioco può restare su *Local Only*.
+
+### Se il tablet non si collega
+
+- **Tipo di rete.** Su una rete *Pubblica*, Windows blocca le connessioni in entrata. Impostala come *Privata*
+  da *Impostazioni › Rete e Internet › Ethernet (o Wi-Fi) › Tipo di profilo di rete*.
+- **Firewall.** Al primo avvio con `--host 0.0.0.0` Windows chiede se consentire Python: accetta per le reti
+  private. Se hai chiuso la finestra, aggiungi una regola in entrata per la porta TCP 8642, profilo Privato.
+- **VPN.** Alcune VPN bloccano i dispositivi della rete di casa. Su NordVPN, per esempio, è l'opzione
+  *Invisibilità sulla LAN*.
+- **Stessa rete.** Il tablet deve essere sulla stessa rete del PC, non su una rete ospiti né sui dati mobili.
+
+### Per usarlo come pannello fisso
+
+- **Indirizzo stabile.** Fai una *prenotazione DHCP* per il PC sul router, così l'IP non cambia ai riavvii.
+  Non serve un DNS.
+- **Icona sulla schermata Home.** In Safari: *Condividi › Aggiungi alla schermata Home*.
+- **Schermo sempre acceso.** Su iPad: *Impostazioni › Schermo e luminosità › Blocco automatico › Mai*.
+  In alternativa usa *Accesso Guidato*, che blocca l'iPad sulla dashboard.
+- **Layout.** Su un iPad in verticale i pannelli sono disposti su due colonne e si scorre la pagina.
+
+> **Attenzione:** la dashboard non ha autenticazione. Con `--host 0.0.0.0` chiunque sulla stessa rete può
+> aprirla **e inviare comandi al gioco**, come luci, carrello e porte. Usala così solo sulla rete di casa.
+> Per tornare solo locale, riavvia senza `--host`.
+
 ## Problemi comuni
 
 | Messaggio | Causa e soluzione |
@@ -119,8 +167,11 @@ Apri <http://127.0.0.1:8642>. In alto a sinistra compare **DEMO · LINKED**.
 
 ## Sicurezza e uso consentito
 
-- Il servizio di telemetria del gioco **non è cifrato**. Con `--host 0.0.0.0` chiunque sulla stessa rete può
-  leggere i dati **e inviare comandi al gioco** dalla dashboard: fallo solo su reti fidate.
+- Il servizio di telemetria del gioco **non è cifrato**: lascialo su *Local Only*. Il nostro server lo legge
+  comunque in locale.
+- La dashboard **non ha autenticazione**. Con `--host 0.0.0.0` chiunque sulla stessa rete può leggere i dati
+  **e inviare comandi al gioco**: fallo solo su reti fidate.
+- La passphrase sta nel file `.passphrase`, escluso da git. Non pubblicarla e non incollarla in issue o screenshot.
 - I comandi sono limitati dal gioco: inviali solo su azione dell'utente, mai in ciclo o a tempo.
 - CIG consente la telemetria per integrazioni hardware e app di supporto. Non va usata per automatizzare il
   gameplay o ottenere vantaggi sleali.
