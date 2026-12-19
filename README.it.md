@@ -71,10 +71,33 @@ Apri <http://127.0.0.1:8642>. In alto a sinistra compare **DEMO · LINKED**.
    pip install -r requirements.txt
    ```
 
-2. **File `.proto`.** Scarica lo Star Citizen SDK della tua versione del gioco da
-   <https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/> e copia i file `.proto` nella cartella
-   [`proto/`](proto/), mantenendo le sottocartelle. Il server li compila all'avvio in `_generated/`.
-   Non sono inclusi nel repository: sono di CIG e cambiano a ogni release del gioco.
+2. **File `.proto`.** Non sono inclusi nel repository: sono di CIG e si trovano nello Star Citizen SDK.
+
+   - **Versione di riferimento:** il progetto è sviluppato e provato con lo **SDK `sc-5.0.4`**, che corrisponde
+     alla versione del gioco **Alpha 5.0.4**. Lo scarichi qui: [`starcitizen-sdk-sc-5.0.4.zip`](https://github.com/cig-oss/starcitizen-sdk/releases/download/sc-5.0.4/starcitizen-sdk-sc-5.0.4.zip).
+   - **Altre versioni del gioco:** usa la release dello SDK con lo stesso numero del tuo gioco, dalla
+     [pagina delle release dello SDK](https://github.com/cig-oss/starcitizen-sdk/releases) (vedi anche la
+     [pagina di download ufficiale](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/)).
+     Campi e azioni possono cambiare da una release all'altra.
+
+   Nello SDK estratto i file si trovano qui:
+
+   ```text
+   starcitizen-sdk-sc-5.0.4\
+   └── crates\sc-telemetry-proto\proto\
+       └── sc\game\telemetry\v1\
+           ├── api.proto
+           └── types.proto
+   ```
+
+   Copia l'intera cartella `sc` nella cartella [`proto/`](proto/) di questo progetto, mantenendo le sottocartelle:
+
+   ```powershell
+   Copy-Item -Recurse "<cartella dello SDK>\crates\sc-telemetry-proto\proto\sc" .\proto\
+   ```
+
+   Alla fine devi avere `proto\sc\game\telemetry\v1\api.proto` e `types.proto`. Il server li compila
+   all'avvio in `_generated/`.
 
 3. **Attiva la telemetria in gioco.** Vai in *Options › Comms, FOIP, VR & Head Tracking* e imposta:
    - **Game Telemetry**: `Yes` (obbligatoria);

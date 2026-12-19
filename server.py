@@ -14,7 +14,8 @@ Modalita':
 
 Per il live:
   pip install -r requirements.txt
-  copia i file .proto dello Star Citizen SDK (starcitizen-sdk-sc-5.0.x.zip) in ./proto
+  dallo Star Citizen SDK sc-5.0.4 copia crates/sc-telemetry-proto/proto/sc in ./proto
+  (risultato: proto/sc/game/telemetry/v1/api.proto e types.proto)
   in gioco: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry = Yes
 """
 from __future__ import annotations
@@ -134,9 +135,9 @@ class LiveSource:
         protos = sorted(PROTO_DIR.rglob("*.proto"))
         if not protos:
             sys.exit(
-                f"Nessun .proto in {PROTO_DIR}. Copia i proto dello Star Citizen SDK "
-                "(https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/) "
-                "oppure avvia con --demo."
+                f"Nessun .proto in {PROTO_DIR}. Dallo Star Citizen SDK sc-5.0.4 "
+                "(https://github.com/cig-oss/starcitizen-sdk/releases/download/sc-5.0.4/starcitizen-sdk-sc-5.0.4.zip) "
+                "copia crates/sc-telemetry-proto/proto/sc in ./proto, oppure avvia con --demo."
             )
         GEN_DIR.mkdir(exist_ok=True)
         import grpc_tools

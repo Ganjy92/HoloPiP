@@ -67,10 +67,33 @@ Open <http://127.0.0.1:8642>. The top bar shows **DEMO · LINKED**.
    pip install -r requirements.txt
    ```
 
-2. **`.proto` files.** Download the Star Citizen SDK for your game release from
-   <https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/> and copy its `.proto` files into the
-   [`proto/`](proto/) folder, keeping their subfolders. The server compiles them into `_generated/` at startup.
-   They are not in this repository: they belong to CIG and change with every game release.
+2. **`.proto` files.** They are not in this repository: they belong to CIG and come with the Star Citizen SDK.
+
+   - **Reference version:** this project is built and tested with **SDK `sc-5.0.4`**, which matches game
+     release **Alpha 5.0.4**. Download it here: [`starcitizen-sdk-sc-5.0.4.zip`](https://github.com/cig-oss/starcitizen-sdk/releases/download/sc-5.0.4/starcitizen-sdk-sc-5.0.4.zip).
+   - **Other game versions:** use the SDK release whose number matches your game, from the
+     [SDK releases page](https://github.com/cig-oss/starcitizen-sdk/releases) (see also the
+     [official download page](https://developers.robertsspaceindustries.com/sc/sdk/5.0.0/download/)).
+     Fields and actions can change between releases.
+
+   Inside the extracted SDK, the files are here:
+
+   ```text
+   starcitizen-sdk-sc-5.0.4\
+   └── crates\sc-telemetry-proto\proto\
+       └── sc\game\telemetry\v1\
+           ├── api.proto
+           └── types.proto
+   ```
+
+   Copy the whole `sc` folder into this project's [`proto/`](proto/) folder, keeping its subfolders:
+
+   ```powershell
+   Copy-Item -Recurse "<SDK folder>\crates\sc-telemetry-proto\proto\sc" .\proto\
+   ```
+
+   You should end up with `proto\sc\game\telemetry\v1\api.proto` and `types.proto`. The server compiles them
+   into `_generated/` at startup.
 
 3. **Turn on telemetry in the game.** Go to *Options › Comms, FOIP, VR & Head Tracking* and set:
    - **Game Telemetry**: `Yes` (required);
