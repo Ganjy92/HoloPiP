@@ -282,7 +282,7 @@ function renderWeapons(w) {
   if (!w) { setTag("w-preset", "—"); $("w-list").innerHTML = '<li class="dim">nessun controllo armi</li>'; $("w-cm").innerHTML = ""; return; }
   setTag("w-preset", w.preset_name || `GROUP ${w.preset_index ?? 0}`);
   $("w-list").innerHTML = (w.weapons || []).map((x) => {
-    const st = !x.is_powered ? ["OFF", "var(--holo-dim)"] : x.ready_to_fire ? ["READY", "var(--green)"] : ["SAFE", "var(--amber)"];
+    const st = !x.is_powered ? ["OFF", "var(--holo-mute)"] : x.ready_to_fire ? ["READY", "var(--green)"] : ["SAFE", "var(--amber)"];
     return `<li style="opacity:${x.contained_in_preset ? 1 : .45}"><span title="${esc(x.name)}">${esc(weaponName(x.name))}</span><span class="st" style="color:${st[1]}">${st[0]}</span></li>`;
   }).join("") || '<li class="dim">—</li>';
   $("w-cm").innerHTML = (w.countermeasures || []).map((c) =>
@@ -420,6 +420,7 @@ function setActView(v) {
   $("act-pip-view").classList.toggle("d-none", v !== "pip");
   $("act-view").textContent = v === "pip" ? "≡" : "▦";
   $("act-view").title = v === "pip" ? "List view (V)" : "PiP view (V)";
+  $("act-view").setAttribute("aria-label", v === "pip" ? "List view" : "PiP view");
   if (v === "pip") drawPip();
 }
 
@@ -446,7 +447,7 @@ function drawPipPage() {
   pip.sel[c] = sel;
   setText("ap-cat-name", prettyCat(c));
   setText("ap-cat-idx", `${pip.cat + 1}/${pip.cats.length}`);
-  document.querySelectorAll("#ap-cats .ap-cat").forEach((b, i) => b.classList.toggle("on", i === pip.cat));
+  document.querySelectorAll("#ap-cats .ap-cat").forEach((b, i) => { b.classList.toggle("on", i === pip.cat); b.toggleAttribute("aria-current", i === pip.cat); });
   grid.innerHTML = list.map((a, i) =>
     `<button class="ap-tile ${a.holdable ? "hold" : ""} ${i === sel ? "sel" : ""}" data-i="${i}" title="${esc(a.action_name)}">` +
     `<span class="ap-n">${String(i + 1).padStart(2, "0")}</span><span class="ap-l">${esc(prettyAction(a.action_name))}</span>` +
@@ -576,7 +577,7 @@ function showPage(i) {
   pageIdx = (i + pages.length) % pages.length;
   localStorage.setItem("holopip.page", pages[pageIdx].key);
   pages.forEach((p, k) => p.el.classList.toggle("page-on", k === pageIdx));
-  document.querySelectorAll("#page-tabs .ap-cat").forEach((b, k) => b.classList.toggle("on", k === pageIdx));
+  document.querySelectorAll("#page-tabs .ap-cat").forEach((b, k) => { b.classList.toggle("on", k === pageIdx); b.toggleAttribute("aria-current", k === pageIdx); });
   setText("page-idx", `${pageIdx + 1}/${pages.length}`);
   const tab = document.querySelector("#page-tabs .ap-cat.on"), s = $("page-tabs");
   if (tab) s.scrollLeft = tab.offsetLeft - s.clientWidth / 2 + tab.offsetWidth / 2;
@@ -590,6 +591,7 @@ function setPageMode(on) {
   document.body.classList.toggle("page-mode", on);
   $("pagebar").classList.toggle("d-none", !on);
   $("page-toggle").classList.toggle("on", on);
+  $("page-toggle").setAttribute("aria-pressed", String(on));
   $("page-toggle").textContent = on ? "▦ ALL" : "▣ PiP";
   $("page-toggle").title = on ? "Show all panels (P)" : "One panel per page (P)";
   if (on) showPage(pageIdx);
@@ -707,14 +709,14 @@ function drawCargo() {
     return `<li class="${c.id === mine.sel ? "sel" : ""}" data-i="${i}">` +
       `<span class="m-name">${esc(o ? o.name : "#" + c.id)}</span><span class="m-q">${fmt(c.scu, 2)} SCU</span>` +
       `<span class="m-v">${value === null ? "—" : fmt(value) + " aUEC"}</span>` +
-      `<button class="m-del" data-del="${i}" title="Remove">×</button>` +
+      `<button class="m-del" data-del="${i}" title="Remove" aria-label="Remove ${esc(o ? o.name : "#" + c.id)}">×</button>` +
       `<span class="m-where">${best ? "▸ " + esc(best.terminal) : ""}</span></li>`;
   }).join("") || '<li class="dim">aggiungi il minerale che hai a bordo</li>';
   setText("m-total", mine.cargo.length ? `${fmt(total)} aUEC${missing ? " *" : ""}` : "—");
 }
 
 function drawMarketTable() {
-  document.querySelectorAll("#m-tabs [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === mine.tab));
+  document.querySelectorAll("#m-tabs [data-t]").forEach((b) => { b.classList.toggle("on", b.dataset.t === mine.tab); b.setAttribute("aria-pressed", String(b.dataset.t === mine.tab)); });
   const o = mine.byId[mine.sel], d = mine.data[mine.sel], el = $("m-table");
   $("m-sel").innerHTML = o ? `${esc(o.name)}${o.refined_name ? ` <span class="dim">→ ${esc(o.refined_name)}</span>` : ""}` : "—";
   if (!o) { el.innerHTML = '<span class="dim small">scegli un minerale</span>'; return; }

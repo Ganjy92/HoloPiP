@@ -28,15 +28,15 @@
       <div class="d-none d-xl-block"><span class="lbl">SEQ</span> <span id="g-seq">—</span></div>
       <div class="d-none d-xl-block"><span class="lbl">UTC</span> <span id="g-time">—</span></div>
     </div>
-    <button id="page-toggle" class="btn-pip btn-sm page-toggle ms-auto ms-md-0" title="One panel per page (P)">▣ PiP</button>
+    <button id="page-toggle" class="btn-pip btn-sm page-toggle ms-auto ms-md-0" title="One panel per page (P)" aria-pressed="false">▣ PiP</button>
   </nav>
 
   <!-- modalità pagina: un pannello per volta a tutto schermo -->
   <div id="pagebar" class="pagebar d-none">
-    <button class="ap-arrow" data-pd="-1" title="Previous page (A)">◀</button>
-    <div id="page-tabs" class="page-tabs"></div>
+    <button class="ap-arrow" data-pd="-1" title="Previous page (A)" aria-label="Previous page">◀</button>
+    <div id="page-tabs" class="page-tabs" aria-label="Pages"></div>
     <span id="page-idx" class="mono small dim"></span>
-    <button class="ap-arrow" data-pd="1" title="Next page (D)">▶</button>
+    <button class="ap-arrow" data-pd="1" title="Next page (D)" aria-label="Next page">▶</button>
     <span class="page-keys"><kbd>A</kbd><kbd>D</kbd> page · <kbd>1</kbd>–<kbd>9</kbd> jump · <kbd>P</kbd> exit</span>
   </div>
 
@@ -204,23 +204,23 @@
             <section class="pip" data-title="ACTIONS">
               <header class="pip-h"><span>COMMANDS</span>
                 <span class="d-flex gap-1">
-                  <button id="act-view" class="btn-pip btn-sm" title="Switch view (V)">▦</button>
-                  <button id="act-refresh" class="btn-pip btn-sm" title="Reload actions">↻</button>
+                  <button id="act-view" class="btn-pip btn-sm" title="Switch view (V)" aria-label="Switch view">▦</button>
+                  <button id="act-refresh" class="btn-pip btn-sm" title="Reload actions" aria-label="Reload actions">↻</button>
                 </span>
               </header>
               <div class="pip-b">
                 <!-- vista elenco: tutte le azioni, con filtro -->
                 <div id="act-list-view">
-                  <input id="act-filter" class="form-control form-control-sm pip-input mb-2" placeholder="filtra azioni…">
+                  <input id="act-filter" class="form-control form-control-sm pip-input mb-2" placeholder="filtra azioni…" aria-label="Filter actions">
                   <div id="actions" class="actions"></div>
                 </div>
                 <!-- vista PiP: una categoria per pagina, navigabile da tastiera e swipe -->
                 <div id="act-pip-view" class="ap d-none">
-                  <div id="ap-cats" class="ap-cats"></div>
+                  <div id="ap-cats" class="ap-cats" aria-label="Command categories"></div>
                   <div class="ap-head">
-                    <button class="ap-arrow" data-d="-1" title="Previous category (Q)">◀</button>
+                    <button class="ap-arrow" data-d="-1" title="Previous category (Q)" aria-label="Previous category">◀</button>
                     <div class="ap-title"><span id="ap-cat-name">—</span> <span id="ap-cat-idx" class="dim"></span></div>
-                    <button class="ap-arrow" data-d="1" title="Next category (E)">▶</button>
+                    <button class="ap-arrow" data-d="1" title="Next category (E)" aria-label="Next category">▶</button>
                   </div>
                   <div id="ap-grid" class="ap-grid"></div>
                   <div class="ap-keys">
@@ -231,7 +231,7 @@
                     <span><kbd>V</kbd> view</span>
                   </div>
                 </div>
-                <div id="act-result" class="lbl mt-2"></div>
+                <div id="act-result" class="lbl mt-2" aria-live="polite"></div>
               </div>
             </section>
           </div>
@@ -260,7 +260,7 @@
           <header class="pip-h"><span>MINING</span>
             <span class="d-flex gap-1 align-items-center">
               <span id="m-mode" class="tag dim">—</span>
-              <button id="m-refresh" class="btn-pip btn-sm" title="Reload prices">↻</button>
+              <button id="m-refresh" class="btn-pip btn-sm" title="Reload prices" aria-label="Reload prices">↻</button>
             </span>
           </header>
           <div class="pip-b">
@@ -278,10 +278,10 @@
               <div class="col-lg-7">
                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                   <div id="m-sel" class="m-sel">—</div>
-                  <div id="m-tabs" class="d-flex gap-1">
-                    <button class="btn-pip btn-sm on" data-t="raw">SELL RAW</button>
-                    <button class="btn-pip btn-sm" data-t="refined">SELL REFINED</button>
-                    <button class="btn-pip btn-sm" data-t="refine">REFINERIES</button>
+                  <div id="m-tabs" class="d-flex gap-1" role="group" aria-label="Price tables">
+                    <button class="btn-pip btn-sm on" data-t="raw" aria-pressed="true">SELL RAW</button>
+                    <button class="btn-pip btn-sm" data-t="refined" aria-pressed="false">SELL REFINED</button>
+                    <button class="btn-pip btn-sm" data-t="refine" aria-pressed="false">REFINERIES</button>
                   </div>
                 </div>
                 <div id="m-table" class="m-table"><span class="dim small">scegli un minerale dal carico</span></div>
