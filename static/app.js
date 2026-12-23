@@ -181,12 +181,13 @@ function renderBrand(manu) {
   if (key === lastBrand) return;
   lastBrand = key;
   const plate = $("v-brand"), wall = $("v-wall"), src = brandFile(manu);
-  if (!manu) { plate.hidden = true; wall.hidden = true; return; }
+  if (!manu) { plate.hidden = true; wall.hidden = true; window.holoAsset?.("logo", false); return; }
   plate.hidden = false;
   plate.classList.toggle("img", !!src);
   plate.innerHTML = src ? `<img src="${src}" alt="${esc(manu)}">` : `<span>${esc(brandCode(manu))}</span>`;
   plate.title = manu;
   if (src) { wall.src = src; wall.hidden = false; } else { wall.hidden = true; wall.removeAttribute("src"); }
+  window.holoAsset?.("logo", !!src);
 }
 
 function renderVehicle(veh) {

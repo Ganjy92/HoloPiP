@@ -148,6 +148,13 @@ body {
 body.page-mode .page-on .ship-col, body.page-mode .page-on .ship-col + [class*="col-"] { flex: 0 0 50%; max-width: 50%; }
 body.page-mode .page-on .ship-stage { max-width: min(440px, calc((100vh - var(--chrome) - 300px) / var(--pz))); }
 
+.ship-credit { margin-top: .25rem; font-family: var(--mono); font-size: .62rem; letter-spacing: .06em; color: var(--holo-mute); }
+.ship-credit[hidden], .fankit-notice[hidden] { display: none; }
+.fankit-notice {
+  max-width: 1100px; margin: 1.5rem auto 1rem; padding: 0 1rem; text-align: center;
+  font-size: .72rem; line-height: 1.5; letter-spacing: .02em; color: var(--holo-mute);
+}
+
 /* targa del produttore accanto al nome nave */
 .v-title { display: inline-flex; align-items: center; gap: .55rem; min-width: 0; }
 .v-brand {
@@ -392,3 +399,5 @@ body.page-mode .page-on .m-cargo { max-height: calc((100vh - var(--chrome) - 280
   body.page-mode main section.pip.page-on { animation: none; }
   .ann.flash { animation-duration: 1.2s; }
 }
+/* con il modello vero il logo dietro resta appena accennato */
+.ship-stage.real .ship-wall { opacity: .06; }

@@ -40,12 +40,13 @@ double-click to reset the view. With *reduced motion* turned on in the system, i
 - **Systems:** engines, weapons, reactor, cooling, quantum drive and radar take the colour of their warning light:
   cyan OK, amber minor, red major, grey off. A system in trouble also gets a label.
 
-The model is the same generic outline for every ship: the telemetry doesn't describe the ship's shape, and it
-reports health only for the whole hull, not for each component.
+The telemetry doesn't describe the ship's shape, and it reports health only for the whole hull, not for each
+component. So by default the model is the same generic outline for every ship, and the manufacturer is shown
+by its initials.
 
-**Manufacturer logos:** HoloPiP doesn't ship any, because they belong to their owners. Put your own images in
-`static/brands/` (see the [README](static/brands/README.md) there for the file names): the logo shows next to
-the ship name and, faded, behind the model. Without one you see the manufacturer's initials.
+**Real ship shapes and logos (optional):** you can import them from the official RSI Fankit, for personal use.
+A script converts the Fankit's 3D models into hologram wireframes and copies the logos; the files stay on your
+PC and are never published. See [Real ship shapes and logos from the RSI Fankit](docs/FANKIT.md).
 
 ### Commands panel
 
@@ -272,6 +273,7 @@ The server's error messages are currently in Italian; the gRPC code at the start
 - [Architecture](docs/ARCHITECTURE.md): how the server, the data flow and the frontend work, and how to extend them.
 - [HTTP API](docs/API.md): endpoints, SSE event format, examples in JavaScript, Python and PowerShell.
 - [Telemetry data](docs/TELEMETRY.md): the frame fields the dashboard uses, with units and values.
+- [RSI Fankit](docs/FANKIT.md): optional real ship shapes and manufacturer logos, for personal use.
 
 Each document is also available in Italian (`*.it.md`).
 

@@ -27,6 +27,8 @@ Non ci sono framework web né build del frontend.
 | `static/app.js` | connessione SSE, rendering dei pannelli, pannello comandi, modalità pagina, pagina Mining, loghi dei produttori |
 | `static/ship3d.js` | modellino 3D della nave su canvas, disegnato a mano senza librerie |
 | `static/brands/` | loghi dei produttori aggiunti dall'utente (esclusi da git) |
+| `static/ships/` | wireframe delle navi convertiti dal Fankit RSI (esclusi da git) |
+| `tools/fankit_import.py` | legge i modelli OpenCTM del Fankit e scrive `static/ships/`, copia i loghi ([FANKIT.it.md](FANKIT.it.md)) |
 | `proto/` | `.proto` dello SDK, da copiare a mano (esclusi da git) |
 | `_generated/` | codice Python generato da `protoc` all'avvio (escluso da git) |
 | `.passphrase` | passphrase del gioco (esclusa da git) |

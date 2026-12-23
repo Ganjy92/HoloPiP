@@ -1,6 +1,7 @@
 # Manufacturer logos
 
-Put your own manufacturer logos here. They show next to the ship name and,
+Put your own manufacturer logos here. The quickest way is `tools/fankit_import.py`, which copies them from
+the official RSI Fankit: see [docs/FANKIT.md](../../docs/FANKIT.md). They show next to the ship name and,
 faded, behind the 3D model. Files in this folder are ignored by git: the logos
 belong to their owners and are not part of HoloPiP.
 

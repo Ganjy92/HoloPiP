@@ -4,6 +4,15 @@
 // la bolla degli scudi dal valore di ogni faccia (Front, Back, Left, Right).
 "use strict";
 
+// Avviso richiesto dal Fankit Agreement: compare solo quando la pagina mostra un modello o un logo di CIG.
+window.holoAsset = (() => {
+  const on = new Set();
+  return (kind, used) => {
+    if (used) on.add(kind); else on.delete(kind);
+    for (const id of ["ship-credit", "fankit-notice"]) { const el = document.getElementById(id); if (el) el.hidden = !on.size; }
+  };
+})();
+
 window.Ship3D = (function () {
   const canvas = document.getElementById("ship-3d");
   if (!canvas || !canvas.getContext) return { update() {} };
@@ -104,9 +113,9 @@ window.Ship3D = (function () {
   anchors.hull = [0, 0.02, 1.18];
 
   // bolla scudi: ellissoide di meridiani e paralleli, ogni segmento sa a quale faccia appartiene
-  const SH = { rx: 1.3, ry: 0.62, rz: 1.45 };
-  const shieldSegs = [];
-  const sp = (lat, lon) => [Math.cos(lat) * Math.sin(lon) * SH.rx, Math.sin(lat) * SH.ry, Math.cos(lat) * Math.cos(lon) * SH.rz];
+  const SH_GENERIC = { rx: 1.3, ry: 0.62, rz: 1.45 };
+  const shieldSegs = [];                 // sfera unitaria: la bolla si adatta alla nave al momento del disegno
+  const sp = (lat, lon) => [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)];
   const LON = 20, LAT = 7, STEP = 28;
   for (let j = 0; j < LON; j++) {
     const lon = (j / LON) * Math.PI * 2;
@@ -143,8 +152,59 @@ window.Ship3D = (function () {
   const ZONE_KEY = { thr: "thr", wpn: "wpn", pwr: "pwr", cool: "cool", qdrv: "qdrv", radr: "radr" };
   const ZONE_NAME = { thr: "ENGINES", wpn: "WEAPONS", pwr: "POWER", cool: "COOLING", qdrv: "QUANTUM", radr: "RADAR", hull: "HULL" };
 
+  // ---------------------------------------------------------------- modelli veri (facoltativi)
+  // tools/fankit_import.py converte i modelli del Fankit RSI in static/ships/<nome-nave>.json.
+  // Senza quei file resta la sagoma generica qui sopra.
+  let model = null, modelKey = null, shipFiles = null;
+  const slug = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  fetch("/api/ships").then((r) => (r.ok ? r.json() : { files: [] }))
+    .then((d) => { shipFiles = d.files || []; modelKey = null; if (st) pickModel(st.name); })
+    .catch(() => { shipFiles = []; });
+
+  function pickModel(name) {
+    const key = name || "";
+    if (!shipFiles || key === modelKey) return;
+    modelKey = key;
+    // "Anvil F7C-M Super Hornet Mk II" usa anvil-f7c-m-super-hornet.json: vince il nome più lungo che combacia
+    const s = slug(name);
+    let best = null;
+    for (const f of shipFiles) {
+      const b = f.replace(/\.json$/, "");
+      if ((s === b || s.startsWith(b + "-")) && (!best || b.length > best.length)) best = b;
+    }
+    if (!best) { setModel(null); return; }
+    fetch(`ships/${encodeURIComponent(best)}.json`).then((r) => r.json())
+      .then((m) => { if (modelKey === key) setModel(m); })
+      .catch(() => { if (modelKey === key) setModel(null); });
+  }
+
+  function setModel(m) {
+    model = null;
+    if (m && Array.isArray(m.v) && Array.isArray(m.e)) {
+      const P = [];
+      for (let i = 0; i + 2 < m.v.length; i += 3) P.push([m.v[i], m.v[i + 1], m.v[i + 2]]);
+      const zs = P.map((p) => p[2]), zmin = Math.min(...zs), zmax = Math.max(...zs);
+      const rear = zmin + (zmax - zmin) * 0.1;
+      const hull = [], thr = [];
+      for (let i = 0; i + 1 < m.e.length; i += 2) {
+        const a = P[m.e[i]], b = P[m.e[i + 1]];
+        if (!a || !b) continue;
+        (a[2] < rear && b[2] < rear ? thr : hull).push([a, b]);
+      }
+      const ext = (k) => Math.max(...P.map((p) => Math.abs(p[k])));
+      model = {
+        hull, thr,
+        sh: { rx: ext(0) * 1.12 + 0.12, ry: ext(1) * 1.25 + 0.18, rz: ext(2) * 1.08 + 0.1 },
+        rearC: [0, 0, zmin],
+      };
+    }
+    canvas.closest(".ship-stage")?.classList.toggle("real", !!model);
+    window.holoAsset("model", !!model);
+  }
+
   function update(v) {
     st = v || null;
+    if (v) pickModel(v.name);
     const faces = v?.shields?.faces || [];
     faces.forEach((r, i) => {
       if (lastFaces[i] !== undefined && lastFaces[i] - r > 0.06) flashes[i] = 1;   // colpo sullo scudo
@@ -211,31 +271,34 @@ window.Ship3D = (function () {
     ctx.lineCap = "round";
     ctx.globalCompositeOperation = "lighter";
 
-    const drawSegs = (segs, color, alpha, width, mirror = false) => {
+    // profondità: i segmenti lontani sono più tenui. Quattro gruppi = quattro stroke() per zona.
+    const BUCKETS = 4;
+    const drawSegs = (segs, color, alpha, width) => {
+      const paths = Array.from({ length: BUCKETS }, () => new Path2D());
+      for (const [a, b] of segs) {
+        const A = proj(a), B = proj(b);
+        const d = Math.max(0, Math.min(0.999, ((A[2] + B[2]) / 2 + 1.5) / 3));
+        const p = paths[Math.floor(d * BUCKETS)];
+        p.moveTo(A[0], A[1]); p.lineTo(B[0], B[1]);
+      }
       ctx.strokeStyle = `rgb(${color})`;
       ctx.lineWidth = width;
-      // profondità: i segmenti lontani sono più tenui
-      for (const [a, b] of segs) {
-        for (const m of mirror ? [1, -1] : [1]) {
-          const A = proj(m === 1 ? a : [-a[0], a[1], a[2]]), B = proj(m === 1 ? b : [-b[0], b[1], b[2]]);
-          const depth = (A[2] + B[2]) / 2;
-          ctx.globalAlpha = alpha * (0.45 + 0.55 * Math.max(0, Math.min(1, (depth + 1.5) / 3)));
-          ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
-        }
-      }
+      paths.forEach((p, i) => { ctx.globalAlpha = alpha * (0.4 + 0.6 * ((i + 0.5) / BUCKETS)); ctx.stroke(p); });
     };
+    const SH = model ? model.sh : SH_GENERIC;
+    const floorY = -(SH.ry + 0.08);
 
     // griglia sotto la nave
     ctx.strokeStyle = `rgb(${C.holo})`; ctx.lineWidth = lw * 0.6;
     for (let i = -4; i <= 4; i++) {
-      for (const [a, b] of [[[i * 0.4, -0.7, -1.6], [i * 0.4, -0.7, 1.6]], [[-1.6, -0.7, i * 0.4], [1.6, -0.7, i * 0.4]]]) {
+      for (const [a, b] of [[[i * 0.4, floorY, -1.6], [i * 0.4, floorY, 1.6]], [[-1.6, floorY, i * 0.4], [1.6, floorY, i * 0.4]]]) {
         const A = proj(a), B = proj(b);
         ctx.globalAlpha = 0.07; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
       }
     }
 
     if (!st) {
-      drawSegs(Z.hull, C.off, 0.5, lw);
+      drawSegs(model ? model.hull : Z.hull, C.off, 0.5, lw);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       return;
     }
@@ -250,8 +313,10 @@ window.Ship3D = (function () {
     const shAnn = annColor(ann.shld);
     if (faces.length) {
       const scan = still ? null : ((t / 2600) % 1) * 2 * SH.rz - SH.rz;
-      for (const [a, b, lon] of shieldSegs) {
+      const sc = ([x, y, z]) => [x * SH.rx, y * SH.ry, z * SH.rz];
+      for (const [ua, ub, lon] of shieldSegs) {
         const f = faceOf(lon, faces.length), r = faces[f] ?? 0;
+        const a = sc(ua), b = sc(ub);
         const A = proj(a), B = proj(b);
         const depth = (A[2] + B[2]) / 2;
         let alpha = (0.05 + 0.22 * r) * (0.35 + 0.65 * Math.max(0, Math.min(1, (depth + 1.5) / 3)));
@@ -267,20 +332,22 @@ window.Ship3D = (function () {
 
     // scafo colorato dalla salute
     const hullC = st.health !== undefined ? healthColor(st.health) : C.holo;
-    drawSegs(Z.hull, hullC, 0.85, lw * 1.2);
+    drawSegs(model ? model.hull : Z.hull, hullC, model ? 0.7 : 0.85, lw * (model ? 0.9 : 1.2));
 
-    // zone di sistema
+    // zone di sistema. Sul modello vero sappiamo dove sono solo i motori (la coda):
+    // per gli altri sistemi in allarme compare solo l'etichetta, senza linea di richiamo.
     const labels = [];
     for (const z of Object.keys(ZONE_KEY)) {
       let s = annColor(ann[ZONE_KEY[z]]);
       if (s.unknown && pwrKey[z] && pw[pwrKey[z]] === false) s = annColor("ANNUNCIATOR_STATE_OFF");
       const glow = blink(s.flash);
-      drawSegs(Z[z], s.c, (s.off ? 0.45 : 0.95) * glow, lw * (s.label ? 1.9 : 1.4));
-      if (s.label) labels.push([z, s.c]);
+      const segs = model ? (z === "thr" ? model.thr : null) : Z[z];
+      if (segs) drawSegs(segs, s.c, (s.off ? 0.45 : 0.95) * glow, lw * (s.label ? 1.9 : model ? 1.1 : 1.4));
+      if (s.label) labels.push([z, s.c, model ? (z === "thr" ? model.rearC : null) : anchors[z]]);
     }
-    // scarichi dei motori: tremolano quando i motori sono accesi
+    // scarichi dei motori (solo sagoma generica): tremolano quando i motori sono accesi
     const thrS = annColor(ann.thr);
-    if (!thrS.off && pw.engines !== false) {
+    if (!model && !thrS.off && pw.engines !== false) {
       const len = still ? 0.22 : 0.18 + 0.08 * Math.abs(Math.sin(t / 70));
       for (const s of [1, -1]) {
         const segsE = ring(0.42 * s, -0.06, -0.98, 0.07, 0.07, 6).map((p) => [p, [0.42 * s, -0.06, -0.98 - len]]);
@@ -292,12 +359,17 @@ window.Ship3D = (function () {
     ctx.globalCompositeOperation = "source-over";
     ctx.font = `${Math.round(11 * (w / 320) + 2)}px "Share Tech Mono", monospace`;
     ctx.textBaseline = "middle";
-    labels.forEach(([z, c], i) => {
-      const [x, y] = proj(anchors[z]);
-      const right = x < cx;
-      const lx = right ? w * 0.04 : w * 0.96, ly = h * 0.12 + i * h * 0.09;
+    labels.forEach(([z, c, anchor], i) => {
       ctx.globalAlpha = 0.9;
       ctx.strokeStyle = `rgb(${c})`; ctx.fillStyle = `rgb(${c})`; ctx.lineWidth = lw;
+      if (!anchor) {                       // nessun punto preciso sul modello: etichetta in alto a sinistra
+        ctx.textAlign = "left";
+        ctx.fillText(ZONE_NAME[z], w * 0.04, h * 0.06 + i * h * 0.07);
+        return;
+      }
+      const [x, y] = proj(anchor);
+      const right = x < cx;
+      const lx = right ? w * 0.04 : w * 0.96, ly = h * 0.12 + i * h * 0.09;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lx + (right ? 60 * (w / 320) : -60 * (w / 320)), ly); ctx.lineTo(lx, ly); ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, lw * 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.textAlign = right ? "left" : "right";
@@ -307,5 +379,7 @@ window.Ship3D = (function () {
   }
   requestAnimationFrame(frame);
 
-  return { update };
+  // vista fissa (per gli screenshot della documentazione): Ship3D.view(yaw, pitch)
+  const view = (y, p) => { yaw = y; pitch = p; idleUntil = Infinity; };
+  return { update, setModel, view };
 })();

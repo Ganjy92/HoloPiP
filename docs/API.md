@@ -15,6 +15,7 @@ Every request must use an IP address, `localhost`, a `.local` name or the PC's n
 | GET | `/api/state` | snapshot: status, latest frame, latest events |
 | GET | `/api/actions` | actions you can send to the game |
 | GET | `/api/brands` | manufacturer logos found in `static/brands/` |
+| GET | `/api/ships` | ship wireframes found in `static/ships/` |
 | POST | `/api/action` | send an action to the game |
 
 ## `GET /api/stream`
@@ -90,6 +91,16 @@ is `502` with `{"error": "…", "actions": []}`.
 
 The image files in `static/brands/` whose names are lower case letters, digits and dashes, with a `.png`, `.jpg`,
 `.jpeg`, `.webp` or `.svg` extension. The page loads them from `/brands/<file>`.
+
+## `GET /api/ships`
+
+```json
+{"files": ["aegis-sabre.json", "drake-cutlass-black.json"]}
+```
+
+The `.json` files in `static/ships/`, written by `tools/fankit_import.py` (see [FANKIT.md](FANKIT.md)). Empty
+when you haven't imported anything. Each file has `v` (vertex coordinates, x y z in a row, nose towards +z) and
+`e` (pairs of vertex indices, one per line).
 
 ## `GET /api/market/ores`, `/api/market/sell`, `/api/market/refine`
 

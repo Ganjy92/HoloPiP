@@ -44,6 +44,13 @@ STATIC = ROOT / "static"
 # loghi dei produttori messi dall'utente (non sono nella repo): drake-interplanetary.png, aegis.svg…
 BRANDS = STATIC / "brands"
 BRAND_FILE = re.compile(r"^[a-z0-9-]+\.(png|jpe?g|webp|svg)$")
+# modelli 3D convertiti in locale da tools/fankit_import.py (non sono nella repo)
+SHIPS = STATIC / "ships"
+SHIP_FILE = re.compile(r"^[a-z0-9-]+\.json$")
+
+
+def list_files(folder: Path, pattern: re.Pattern) -> list[str]:
+    return sorted(p.name for p in folder.glob("*") if p.is_file() and pattern.match(p.name)) if folder.is_dir() else []
 PROTO_DIR = ROOT / "proto"
 GEN_DIR = ROOT / "_generated"
 PASSPHRASE_FILE = ROOT / ".passphrase"
@@ -625,9 +632,9 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/market/"):
             return self._market()
         if self.path == "/api/brands":
-            files = sorted(p.name for p in BRANDS.glob("*") if p.is_file() and BRAND_FILE.match(p.name)) \
-                if BRANDS.is_dir() else []
-            return self._json({"files": files})
+            return self._json({"files": list_files(BRANDS, BRAND_FILE)})
+        if self.path == "/api/ships":
+            return self._json({"files": list_files(SHIPS, SHIP_FILE)})
         if self.path == "/api/actions":
             try:
                 return self._json({"actions": SOURCE.list_actions()})

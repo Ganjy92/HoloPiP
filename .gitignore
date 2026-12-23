@@ -13,3 +13,7 @@ __pycache__/
 # loghi dei produttori: asset di terzi, ognuno mette i suoi (vedi static/brands/README.md)
 static/brands/*
 !static/brands/README.md
+
+# modelli 3D convertiti dal Fankit RSI: solo uso personale (vedi static/ships/README.md)
+static/ships/*
+!static/ships/README.md

@@ -46,12 +46,13 @@ ferma.
 - **Sistemi:** motori, armi, reattore, raffreddamento, quantum e radar prendono il colore della loro spia:
   ciano OK, ambra problema minore, rosso grave, grigio spento. Un sistema in allarme ha anche un'etichetta.
 
-Il modellino è la stessa sagoma generica per tutte le navi: la telemetria non descrive la forma della nave, e dà
-la salute solo dello scafo nel suo insieme, non dei singoli componenti.
+La telemetria non descrive la forma della nave, e dà la salute solo dello scafo nel suo insieme, non dei
+singoli componenti. Per questo di base il modellino è la stessa sagoma generica per tutte le navi, e il
+produttore compare con le sue iniziali.
 
-**Loghi dei produttori:** HoloPiP non ne include, perché appartengono ai rispettivi proprietari. Metti le tue
-immagini in `static/brands/` (i nomi dei file sono nel [README](static/brands/README.md) della cartella): il logo
-compare accanto al nome della nave e, sfumato, dietro il modellino. Senza logo vedi le iniziali del produttore.
+**Forma reale delle navi e loghi (facoltativi):** puoi importarli dal Fankit ufficiale RSI, per uso personale.
+Uno script converte i modelli 3D del Fankit in wireframe olografici e copia i loghi; i file restano sul tuo PC e
+non vengono mai pubblicati. Vedi [Forma reale delle navi e loghi dal Fankit RSI](docs/FANKIT.it.md).
 
 ### Pannello Commands
 
@@ -277,6 +278,7 @@ Il servizio di telemetria del gioco può restare su *Local Only*.
 - [Architettura](docs/ARCHITECTURE.it.md): come funzionano server, flusso dati e frontend, e come estenderli.
 - [API HTTP](docs/API.it.md): endpoint, formato degli eventi SSE, esempi in JavaScript, Python e PowerShell.
 - [Dati di telemetria](docs/TELEMETRY.it.md): campi del frame usati dalla dashboard, con unità e valori.
+- [Fankit RSI](docs/FANKIT.it.md): forma reale delle navi e loghi dei produttori, facoltativi e per uso personale.
 
 ## I tuoi dati
 

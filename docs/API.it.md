@@ -15,6 +15,7 @@ qualsiasi altro header `Host` la risposta è `403`: così si blocca il DNS rebin
 | GET | `/api/state` | istantanea: stato, ultimo frame, ultimi eventi |
 | GET | `/api/actions` | azioni che si possono inviare al gioco |
 | GET | `/api/brands` | loghi dei produttori trovati in `static/brands/` |
+| GET | `/api/ships` | wireframe delle navi trovati in `static/ships/` |
 | POST | `/api/action` | invia un'azione al gioco |
 
 ## `GET /api/stream`
@@ -90,6 +91,16 @@ In live, l'elenco arriva da `ListTriggerableActions` del gioco. Se il gioco non 
 
 I file immagine di `static/brands/` con nome in lettere minuscole, cifre e trattini ed estensione `.png`, `.jpg`,
 `.jpeg`, `.webp` o `.svg`. La pagina li carica da `/brands/<file>`.
+
+## `GET /api/ships`
+
+```json
+{"files": ["aegis-sabre.json", "drake-cutlass-black.json"]}
+```
+
+I file `.json` di `static/ships/`, scritti da `tools/fankit_import.py` (vedi [FANKIT.it.md](FANKIT.it.md)).
+Vuoto se non hai importato nulla. Ogni file ha `v` (coordinate dei vertici, x y z di seguito, muso verso +z) ed
+`e` (coppie di indici dei vertici, una per linea).
 
 ## `GET /api/market/ores`, `/api/market/sell`, `/api/market/refine`
 
