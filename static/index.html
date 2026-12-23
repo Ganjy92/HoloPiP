@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it" data-bs-theme="dark">
+<html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -89,7 +89,7 @@
         <section class="pip mt-3" data-title="CONTRACT">
           <header class="pip-h"><span>TRACKED CONTRACT</span><span id="c-timer" class="tag">—</span></header>
           <div class="pip-b">
-            <div id="c-title" class="val-lg">Nessun contratto tracciato</div>
+            <div id="c-title" class="val-lg">No tracked contract</div>
             <div id="c-giver" class="lbl mt-1"></div>
             <div id="c-obj" class="objective mt-2"></div>
             <div class="bar mt-2"><div id="c-prog" class="bar-fill"></div></div>
@@ -102,7 +102,7 @@
       <div class="col-xl-6 col-lg-7">
         <section class="pip" data-title="VEHICLE" data-label="VEHICLE">
           <header class="pip-h">
-            <span><span id="v-name">NESSUN VEICOLO</span> <small id="v-manu" class="dim"></small></span>
+            <span><span id="v-name">NO VEHICLE</span> <small id="v-manu" class="dim"></small></span>
             <span class="d-flex gap-2"><span id="v-mm" class="tag">—</span><span id="v-opmode" class="tag">—</span></span>
           </header>
           <div class="pip-b">
@@ -211,7 +211,7 @@
               <div class="pip-b">
                 <!-- vista elenco: tutte le azioni, con filtro -->
                 <div id="act-list-view">
-                  <input id="act-filter" class="form-control form-control-sm pip-input mb-2" placeholder="filtra azioni…" aria-label="Filter actions">
+                  <input id="act-filter" class="form-control form-control-sm pip-input mb-2" placeholder="filter actions…" aria-label="Filter actions">
                   <div id="actions" class="actions"></div>
                 </div>
                 <!-- vista PiP: una categoria per pagina, navigabile da tastiera e swipe -->
@@ -242,14 +242,14 @@
       <div class="col-lg-6">
         <section class="pip" data-title="LOG">
           <header class="pip-h"><span>EVENT LOG</span></header>
-          <div class="pip-b"><ul id="events" class="events"><li class="dim">nessun evento</li></ul></div>
+          <div class="pip-b"><ul id="events" class="events"><li class="dim">no events yet</li></ul></div>
         </section>
       </div>
       <div class="col-lg-6">
         <section class="pip" data-title="SYS">
           <header class="pip-h"><span>SYSTEM / NETWORK</span><span class="tag dim">Debug Info</span></header>
           <div class="pip-b">
-            <div id="debug" class="grid-4"><div class="dim span-4">Attiva “Game Telemetry Debug Info” in gioco per vedere FPS, ping e server.</div></div>
+            <div id="debug" class="grid-4"><div class="dim span-4">Turn on “Game Telemetry Debug Info” in the game to see FPS, ping and server stats.</div></div>
           </div>
         </section>
       </div>
@@ -272,7 +272,7 @@
                   <input id="m-scu" type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm pip-input m-scu" placeholder="SCU" aria-label="SCU">
                   <button id="m-add" class="btn-pip">+ ADD</button>
                 </div>
-                <ul id="m-cargo" class="m-cargo"><li class="dim">aggiungi il minerale che hai a bordo</li></ul>
+                <ul id="m-cargo" class="m-cargo"><li class="dim">add the ore you are carrying</li></ul>
                 <div class="m-total"><span class="lbl">EST. VALUE (RAW)</span><span id="m-total" class="val">—</span></div>
               </div>
               <div class="col-lg-7">
@@ -284,7 +284,7 @@
                     <button class="btn-pip btn-sm" data-t="refine" aria-pressed="false">REFINERIES</button>
                   </div>
                 </div>
-                <div id="m-table" class="m-table"><span class="dim small">scegli un minerale dal carico</span></div>
+                <div id="m-table" class="m-table"><span class="dim small">pick an ore from your cargo</span></div>
               </div>
             </div>
             <div class="m-foot lbl mt-2">

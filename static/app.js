@@ -9,7 +9,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const pct = (x) => `${Math.round((x ?? 0) * 100)}%`;
 const clamp01 = (x) => Math.max(0, Math.min(1, x ?? 0));
 const enumShort = (v, prefix) => (v && !String(v).endsWith("_UNSPECIFIED") ? String(v).replace(prefix, "").replace(/_/g, " ") : "—");
-const fmt = (n, d = 0) => (n === undefined || n === null || Number.isNaN(+n) ? "—" : (+n).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const fmt = (n, d = 0) => (n === undefined || n === null || Number.isNaN(+n) ? "—" : (+n).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const setText = (id, v) => { const el = $(id); if (el && el.textContent !== String(v)) el.textContent = v; };
 const setTag = (id, text, cls = "") => { const el = $(id); el.textContent = text; el.className = `tag ${cls}`; };
 const fillBar = (el, ratio, invert = false) => {
@@ -140,7 +140,7 @@ function renderContract(c) {
   else if (c.details) contractCache = { revision: c.revision, details: c.details };
   const d = contractCache.details;
   if (!d) {
-    setText("c-title", "Nessun contratto tracciato"); setText("c-giver", ""); setText("c-obj", ""); setText("c-count", "");
+    setText("c-title", "No tracked contract"); setText("c-giver", ""); setText("c-obj", ""); setText("c-count", "");
     $("c-prog").style.width = "0"; setTag("c-timer", "—"); return;
   }
   setText("c-title", d.title || "—");
@@ -172,7 +172,7 @@ function shieldColor(r) { return r < 0.25 ? "var(--red)" : r < 0.5 ? "var(--ambe
 function renderVehicle(veh) {
   const v = veh?.state;
   if (!v) {
-    setText("v-name", "NESSUN VEICOLO"); setText("v-manu", ""); setTag("v-mm", "—");
+    setText("v-name", "NO VEHICLE"); setText("v-manu", ""); setTag("v-mm", "—");
     $("shield-faces").innerHTML = ""; setText("shield-lvl", "SHD —");
     return false;
   }
@@ -279,7 +279,7 @@ function renderQuantum(q) {
 }
 
 function renderWeapons(w) {
-  if (!w) { setTag("w-preset", "—"); $("w-list").innerHTML = '<li class="dim">nessun controllo armi</li>'; $("w-cm").innerHTML = ""; return; }
+  if (!w) { setTag("w-preset", "—"); $("w-list").innerHTML = '<li class="dim">no weapon control</li>'; $("w-cm").innerHTML = ""; return; }
   setTag("w-preset", w.preset_name || `GROUP ${w.preset_index ?? 0}`);
   $("w-list").innerHTML = (w.weapons || []).map((x) => {
     const st = !x.is_powered ? ["OFF", "var(--holo-mute)"] : x.ready_to_fire ? ["READY", "var(--green)"] : ["SAFE", "var(--amber)"];
@@ -312,7 +312,7 @@ function pushEvents(evs) {
     eventCount++;
     const k = String(e.type || "").replace("GAME_EVENT_TYPE_", "");
     const li = document.createElement("li");
-    li.innerHTML = `<span class="t">${new Date().toLocaleTimeString("it-IT")}</span>${esc(EVENT_LBL[k] || k)}`;
+    li.innerHTML = `<span class="t">${new Date().toLocaleTimeString("en-GB")}</span>${esc(EVENT_LBL[k] || k)}`;
     ul.prepend(li);
   }
   while (ul.children.length > 40) ul.lastChild.remove();
@@ -332,7 +332,7 @@ function render() {
   }
   const stale = Date.now() - lastFrameAt > 2000;
   $("offline").classList.toggle("d-none", !stale || !linkStatus.connected);
-  if (stale && linkStatus.connected) setText("offline-msg", "Stream fermo: nessun frame da 2 s");
+  if (stale && linkStatus.connected) setText("offline-msg", "Stream stalled: no frame for 2 s");
 
 }
 
@@ -342,7 +342,7 @@ function setLink(st) {
   const dot = $("link-dot");
   dot.className = "dot " + (st.connected ? "ok" : st.error ? "" : "warn");
   setText("link-text", `${(st.mode || "").toUpperCase()} · ${st.connected ? "LINKED" : st.error || "CONNECTING"}`);
-  if (!st.connected) { $("offline").classList.remove("d-none"); setText("offline-msg", st.error || "In attesa del gioco su 127.0.0.1:2942…"); }
+  if (!st.connected) { $("offline").classList.remove("d-none"); setText("offline-msg", st.error || "Waiting for the game on 127.0.0.1:2942…"); }
 }
 
 function connect() {
@@ -355,7 +355,7 @@ function connect() {
       pushEvents(msg.data.events?.events);
     }
   };
-  es.onerror = () => setLink({ connected: false, error: "server HTTP non raggiungibile", mode: "?" });
+  es.onerror = () => setLink({ connected: false, error: "HoloPiP server unreachable", mode: "?" });
 }
 
 // ---------------------------------------------------------------- actions
@@ -400,7 +400,7 @@ function drawActions() {
     `<button class="btn-pip ${a.holdable ? "hold" : ""}" data-a="${esc(a.action_name)}" data-h="${a.holdable ? 1 : 0}" title="${esc(a.action_name)}${a.holdable ? " · Shift+click = hold 1.5 s" : ""}">${esc(a.action_name.replace(/^v_/, ""))}</button>`;
   $("actions").innerHTML = Object.keys(groups).sort().map((c) =>
     `<div class="act-group"><div class="lbl">${esc(c.replace(/_/g, " "))} <span class="dim">${groups[c].length}</span></div><div class="d-flex flex-wrap gap-1">${groups[c].map(btn).join("")}</div></div>`
-  ).join("") || '<span class="dim small">nessuna azione (attiva “Game Telemetry Actions”)</span>';
+  ).join("") || '<span class="dim small">no actions: turn on “Game Telemetry Actions” in the game</span>';
 }
 $("act-filter").addEventListener("input", drawActions);
 $("act-refresh").addEventListener("click", loadActions);
@@ -439,7 +439,7 @@ function drawPipPage() {
   const grid = $("ap-grid");
   if (!c) {
     setText("ap-cat-name", "—"); setText("ap-cat-idx", "");
-    grid.innerHTML = '<span class="dim small">nessuna azione (attiva “Game Telemetry Actions”)</span>';
+    grid.innerHTML = '<span class="dim small">no actions: turn on “Game Telemetry Actions” in the game</span>';
     return;
   }
   const list = pip.groups[c];
@@ -653,6 +653,14 @@ const ageCls = (ts) => (!ts || ageDays(ts) > 60 ? "old" : ageDays(ts) > 14 ? "ag
 const STALE_DAYS = 90;   // prezzi più vecchi: in fondo alla tabella e fuori dalla stima, se ce n'è uno più recente
 const fresh = (r) => r.updated && ageDays(r.updated) <= STALE_DAYS;
 
+// messaggio leggibile per gli errori dei prezzi: cosa è successo e cosa fare
+function marketError(e) {
+  const m = String(e && e.message || e);
+  if (/UEX/.test(m) || /HTTP 502/.test(m)) return "UEX Corp is not answering: check your internet connection, then press ↻";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "HoloPiP server unreachable: is server.py still running?";
+  return `prices unavailable (${m}): press ↻ to retry`;
+}
+
 async function mget(path) {
   const r = await fetch(path);
   const j = await r.json().catch(() => ({}));
@@ -661,7 +669,7 @@ async function mget(path) {
 }
 
 async function loadOres() {
-  setText("m-status", "caricamento…");
+  setText("m-status", "loading prices…");
   try {
     const j = await mget("/api/market/ores");
     mine.ores = j.ores;
@@ -671,7 +679,7 @@ async function loadOres() {
     if (mine.sel) $("m-ore").value = mine.sel;
     await refreshMarket();
   } catch (e) {
-    setText("m-status", /disabled/.test(e.message) ? "prezzi disattivati (--no-market)" : `errore: ${e.message}`);
+    setText("m-status", /disabled/.test(e.message) ? "prices turned off: the server runs with --no-market" : marketError(e));
   }
 }
 
@@ -687,8 +695,8 @@ async function refreshMarket(force = false) {
   const ids = [...new Set([...mine.cargo.map((c) => c.id), mine.sel])].filter((id) => mine.byId[id]);
   try {
     await Promise.all(ids.map((id) => fetchOre(id, force)));
-    setText("m-status", `${mine.ores.length} ores · updated ${new Date().toLocaleTimeString("it-IT")}`);
-  } catch (e) { setText("m-status", `errore: ${e.message}`); }
+    setText("m-status", `${mine.ores.length} ores · updated ${new Date().toLocaleTimeString("en-GB")}`);
+  } catch (e) { setText("m-status", marketError(e)); }
   drawCargo(); drawMarketTable();
 }
 
@@ -711,7 +719,7 @@ function drawCargo() {
       `<span class="m-v">${value === null ? "—" : fmt(value) + " aUEC"}</span>` +
       `<button class="m-del" data-del="${i}" title="Remove" aria-label="Remove ${esc(o ? o.name : "#" + c.id)}">×</button>` +
       `<span class="m-where">${best ? "▸ " + esc(best.terminal) : ""}</span></li>`;
-  }).join("") || '<li class="dim">aggiungi il minerale che hai a bordo</li>';
+  }).join("") || '<li class="dim">add the ore you are carrying</li>';
   setText("m-total", mine.cargo.length ? `${fmt(total)} aUEC${missing ? " *" : ""}` : "—");
 }
 
@@ -719,8 +727,8 @@ function drawMarketTable() {
   document.querySelectorAll("#m-tabs [data-t]").forEach((b) => { b.classList.toggle("on", b.dataset.t === mine.tab); b.setAttribute("aria-pressed", String(b.dataset.t === mine.tab)); });
   const o = mine.byId[mine.sel], d = mine.data[mine.sel], el = $("m-table");
   $("m-sel").innerHTML = o ? `${esc(o.name)}${o.refined_name ? ` <span class="dim">→ ${esc(o.refined_name)}</span>` : ""}` : "—";
-  if (!o) { el.innerHTML = '<span class="dim small">scegli un minerale</span>'; return; }
-  if (!d) { el.innerHTML = '<span class="dim small">caricamento…</span>'; return; }
+  if (!o) { el.innerHTML = '<span class="dim small">pick an ore</span>'; return; }
+  if (!d) { el.innerHTML = '<span class="dim small">loading prices…</span>'; return; }
   const sys = currentSystem(), scu = mine.cargo.find((c) => c.id === mine.sel)?.scu || 0;
   const here = (r) => (inSystem(r, sys) ? 1 : 0);
   // recenti prima, poi il tuo sistema; l'ordinamento è stabile, quindi dentro ogni gruppo resta l'ordine per prezzo
@@ -735,7 +743,7 @@ function drawMarketTable() {
       ? `<table class="m-t"><thead><tr><th></th><th>REFINERY</th><th class="m-loc">LOCATION</th><th class="r">YIELD</th><th class="r">AGE</th></tr></thead><tbody>` +
         ys.map((r) => `<tr class="${here(r) ? "here" : ""} ${fresh(r) ? "" : "stale"}">${mark(r)}<td>${esc(r.terminal)}</td><td class="m-loc dim">${esc(r.place)}</td>` +
           `<td class="r ${r.bonus > 0 ? "up" : r.bonus < 0 ? "down" : ""}">${r.bonus > 0 ? "+" : ""}${fmt(r.bonus)}%</td>${age(r)}</tr>`).join("") + "</tbody></table>"
-      : '<div class="dim small">nessuna resa registrata per questo minerale</div>') +
+      : '<div class="dim small">no refinery yields reported for this ore</div>') +
       `<table class="m-t mt-2"><thead><tr><th>METHOD</th><th>YIELD</th><th>COST</th><th>SPEED</th></tr></thead><tbody>` +
       d.refine.methods.map((m) => `<tr><td>${esc(m.name)}</td><td class="dots">${dots(m.yield)}</td><td class="dots">${dots(m.cost)}</td><td class="dots">${dots(m.speed)}</td></tr>`).join("") +
       "</tbody></table>";
@@ -743,13 +751,13 @@ function drawMarketTable() {
   }
   const rows = bySystem(mine.tab === "raw" ? d.sell.raw : d.sell.refined).slice(0, 10);
   if (!rows.length) {
-    el.innerHTML = `<div class="dim small">${mine.tab === "refined" && !o.refined_id ? "questo minerale si vende solo grezzo" : "nessun prezzo registrato"}</div>`;
+    el.innerHTML = `<div class="dim small">${mine.tab === "refined" && !o.refined_id ? "this ore is only sold raw" : "no prices reported yet"}</div>`;
     return;
   }
   el.innerHTML = `<table class="m-t"><thead><tr><th></th><th>TERMINAL</th><th class="m-loc">LOCATION</th><th class="r">aUEC/SCU</th>${scu ? '<th class="r">VALUE</th>' : ""}<th class="r">AGE</th></tr></thead><tbody>` +
     rows.map((r) => `<tr class="${here(r) ? "here" : ""} ${fresh(r) ? "" : "stale"}">${mark(r)}<td>${esc(r.terminal)}</td><td class="m-loc dim">${esc(r.place)}</td>` +
       `<td class="r">${fmt(r.price)}</td>${scu ? `<td class="r">${fmt(r.price * scu)}</td>` : ""}${age(r)}</tr>`).join("") + "</tbody></table>" +
-    (mine.tab === "refined" && scu ? '<div class="dim small mt-1">come se tutto il carico diventasse raffinato: prima di perdite e costi di raffinazione</div>' : "");
+    (mine.tab === "refined" && scu ? '<div class="dim small mt-1">as if all your cargo were refined, before refining losses and costs</div>' : "");
 }
 
 $("m-add").addEventListener("click", () => {

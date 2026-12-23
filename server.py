@@ -199,13 +199,13 @@ class LiveSource:
                         HUB.set_status(connected=True, error=None)
                         backoff = 1.0
                     HUB.publish(self._to_dict(resp))
-                HUB.set_status(connected=False, error="stream chiuso dal gioco")
+                HUB.set_status(connected=False, error="stream closed by the game")
             except grpc.RpcError as e:  # type: ignore[attr-defined]
                 code = e.code().name if hasattr(e, "code") else "?"
                 hint = {
-                    "UNAUTHENTICATED": "passphrase errata o rigenerata in gioco",
-                    "UNAVAILABLE": "gioco non avviato o Game Telemetry = No",
-                    "RESOURCE_EXHAUSTED": "troppe passphrase errate, attendo",
+                    "UNAUTHENTICATED": "wrong passphrase, or it was regenerated in the game",
+                    "UNAVAILABLE": "game not running, or Game Telemetry is off",
+                    "RESOURCE_EXHAUSTED": "too many wrong passphrases, waiting",
                 }.get(code, "")
                 HUB.set_status(connected=False, error=f"{code}: {hint or e.details()}")
             except Exception as e:  # pragma: no cover
@@ -258,7 +258,7 @@ class DemoSource:
         self.events: list[dict] = []
 
     def start(self) -> None:
-        HUB.set_status(mode="demo", connected=True, error=None, endpoint="simulatore")
+        HUB.set_status(mode="demo", connected=True, error=None, endpoint="simulator")
         threading.Thread(target=self._loop, daemon=True).start()
 
     def list_actions(self) -> list[dict]:
@@ -485,7 +485,7 @@ class Market:
         except Exception as e:
             if hit:                      # meglio un prezzo vecchio che niente
                 return hit[1]
-            raise MarketError(f"UEX non raggiungibile: {e}") from e
+            raise MarketError(f"UEX unreachable: {e}") from e
         with self.lock:
             self.cache[key] = (time.time(), data)
         return data

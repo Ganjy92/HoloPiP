@@ -245,9 +245,9 @@ Il servizio di telemetria del gioco può restare su *Local Only*.
 
 | Messaggio | Causa e soluzione |
 |---|---|
-| `UNAVAILABLE: gioco non avviato o Game Telemetry = No` | Il gioco è chiuso, la telemetria è spenta oppure un firewall blocca la porta 2942 in locale. |
-| `UNAUTHENTICATED: passphrase errata o rigenerata` | Copia di nuovo la passphrase nel file `.passphrase`: se la rigeneri in gioco, quella vecchia smette di funzionare. Il server si ricollega da solo. |
-| `RESOURCE_EXHAUSTED` | Troppi tentativi con una passphrase sbagliata: il gioco blocca le chiamate per circa un secondo. |
+| `UNAVAILABLE: …` | Il gioco è chiuso, la telemetria è spenta oppure un firewall blocca la porta 2942 in locale. |
+| `UNAUTHENTICATED: …` | Copia di nuovo la passphrase nel file `.passphrase`: se la rigeneri in gioco, quella vecchia smette di funzionare. Il server si ricollega da solo. |
+| `RESOURCE_EXHAUSTED: …` | Troppi tentativi con una passphrase sbagliata: il gioco blocca le chiamate per circa un secondo. |
 | `Nessun .proto in …/proto` | Mancano i file dello SDK (passo 2). |
 | Banner **NO SIGNAL** con il gioco collegato | Il flusso è fermo da più di 2 secondi, per esempio durante un caricamento. |
 | Pannello **Commands** vuoto | *Game Telemetry Actions* è spenta. |
