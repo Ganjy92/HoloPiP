@@ -14,6 +14,7 @@ qualsiasi altro header `Host` la risposta è `403`: così si blocca il DNS rebin
 | GET | `/api/stream` | flusso in tempo reale (Server-Sent Events) |
 | GET | `/api/state` | istantanea: stato, ultimo frame, ultimi eventi |
 | GET | `/api/actions` | azioni che si possono inviare al gioco |
+| GET | `/api/brands` | loghi dei produttori trovati in `static/brands/` |
 | POST | `/api/action` | invia un'azione al gioco |
 
 ## `GET /api/stream`
@@ -80,6 +81,15 @@ with urllib.request.urlopen("http://127.0.0.1:8642/api/stream") as r:
 
 In live, l'elenco arriva da `ListTriggerableActions` del gioco. Se il gioco non risponde, la risposta è
 `502` con `{"error": "…", "actions": []}`.
+
+## `GET /api/brands`
+
+```json
+{"files": ["aegis.svg", "drake-interplanetary.png"]}
+```
+
+I file immagine di `static/brands/` con nome in lettere minuscole, cifre e trattini ed estensione `.png`, `.jpg`,
+`.jpeg`, `.webp` o `.svg`. La pagina li carica da `/brands/<file>`.
 
 ## `GET /api/market/ores`, `/api/market/sell`, `/api/market/refine`
 

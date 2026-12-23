@@ -20,7 +20,7 @@ From the same page you can send the game its non-combat commands (landing gear, 
 | **Biometrics** | health, oxygen, hunger, thirst, body temperature, heart rate (with trace), gravity, pressure, outside temperature, radiation, breathable atmosphere, intoxication |
 | **Location** | hierarchy (system › planet › place), jurisdiction, armistice zone, CrimeStat, aUEC balance, crew role |
 | **Tracked contract** | title, contract giver, current objective, progress, time left |
-| **Vehicle** | name and manufacturer, master mode, operator mode, shields per face, hull, hydrogen, quantum fuel, lights, doors, the 10-light annunciator panel |
+| **Vehicle** | name and manufacturer (with its logo, if you add one), 3D ship model, master mode, operator mode, shields per face, hull, hydrogen, quantum fuel, lights, doors, the 10-light annunciator panel |
 | **Flight instruments** | compass, speed (in *c* during quantum travel), current and peak G, altitude, radar altimeter, vertical speed, atmospheric density, landing gear, VTOL, boost, IFCS assist status |
 | **Quantum drive** | state, destination, ETA, distance, spool, calibration |
 | **Weapons** | active group, status of each weapon, flares and chaff |
@@ -29,6 +29,23 @@ From the same page you can send the game its non-combat commands (landing gear, 
 | **Event log** | spawn, death, downed, entering and leaving a seat |
 | **System / Network** | FPS, frame time, GPU, VRAM, ping, packet loss, bandwidth, server performance, shard |
 | **Mining** | your ore cargo, where to sell it raw or refined, and which refineries give the best yield (see below) |
+
+### Ship model
+
+The Vehicle panel shows a 3D holographic ship inside its shield bubble. It turns slowly; drag it to rotate it,
+double-click to reset the view. With *reduced motion* turned on in the system, it stays still.
+
+- **Hull:** coloured by overall health, from cyan (undamaged) through amber to red.
+- **Shields:** each face (front, back, left, right) takes the colour of its own level and flashes on a hit.
+- **Systems:** engines, weapons, reactor, cooling, quantum drive and radar take the colour of their warning light:
+  cyan OK, amber minor, red major, grey off. A system in trouble also gets a label.
+
+The model is the same generic outline for every ship: the telemetry doesn't describe the ship's shape, and it
+reports health only for the whole hull, not for each component.
+
+**Manufacturer logos:** HoloPiP doesn't ship any, because they belong to their owners. Put your own images in
+`static/brands/` (see the [README](static/brands/README.md) there for the file names): the logo shows next to
+the ship name and, faded, behind the model. Without one you see the manufacturer's initials.
 
 ### Commands panel
 

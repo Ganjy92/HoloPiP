@@ -155,38 +155,57 @@ function renderContract(c) {
   } else setTag("c-timer", "NO LIMIT");
 }
 
-function shieldArc(i, n) {
-  // facce: Front, Back, Left, Right. Front in alto.
-  const R = 82, cx = 100, cy = 100, gap = 6;
-  let a0, a1;
-  if (n === 1) { a0 = 0; a1 = 359.9; }
-  else if (n === 2) { [a0, a1] = [[-90, 90], [90, 270]][i]; }
-  else { [a0, a1] = [[-45, 45], [135, 225], [225, 315], [45, 135]][i]; }
-  if (n > 1) { a0 += gap; a1 -= gap; }
-  const p = (a) => { const r = (a - 90) * Math.PI / 180; return [cx + R * Math.cos(r), cy + R * Math.sin(r)]; };
-  const [x0, y0] = p(a0), [x1, y1] = p(a1);
-  return `M${x0} ${y0} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+// ---------------------------------------------------------------- loghi produttori
+// Le immagini non sono nella repo (sono asset CIG): ognuno le mette in static/brands/.
+// Il server elenca i file in /api/brands; se manca l'immagine si vede una sigla.
+let brandFiles = null;
+fetch("/api/brands").then((r) => r.json()).then((d) => { brandFiles = d.files || []; lastBrand = null; }).catch(() => { brandFiles = []; });
+let lastBrand = null;
+const slug = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function brandFile(manu) {
+  if (!brandFiles?.length || !manu) return null;
+  const full = slug(manu), first = full.split("-")[0];
+  for (const want of [full, first]) {
+    const f = brandFiles.find((n) => n.replace(/\.[a-z]+$/, "") === want);
+    if (f) return `brands/${encodeURIComponent(f)}`;
+  }
+  return null;
 }
-function shieldColor(r) { return r < 0.25 ? "var(--red)" : r < 0.5 ? "var(--amber)" : "var(--holo)"; }
+function brandCode(manu) {
+  const w = String(manu || "").toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  if (!w.length) return "";
+  return w.length > 1 ? w.slice(0, 3).map((x) => x[0]).join("") : w[0].slice(0, 4);
+}
+function renderBrand(manu) {
+  const key = `${manu}|${brandFiles ? brandFiles.length : "?"}`;
+  if (key === lastBrand) return;
+  lastBrand = key;
+  const plate = $("v-brand"), wall = $("v-wall"), src = brandFile(manu);
+  if (!manu) { plate.hidden = true; wall.hidden = true; return; }
+  plate.hidden = false;
+  plate.classList.toggle("img", !!src);
+  plate.innerHTML = src ? `<img src="${src}" alt="${esc(manu)}">` : `<span>${esc(brandCode(manu))}</span>`;
+  plate.title = manu;
+  if (src) { wall.src = src; wall.hidden = false; } else { wall.hidden = true; wall.removeAttribute("src"); }
+}
 
 function renderVehicle(veh) {
   const v = veh?.state;
   if (!v) {
     setText("v-name", "NO VEHICLE"); setText("v-manu", ""); setTag("v-mm", "—");
-    $("shield-faces").innerHTML = ""; setText("shield-lvl", "SHD —");
+    setText("shield-lvl", "SHD —"); renderBrand(""); window.Ship3D?.update(null);
     return false;
   }
   setText("v-name", v.name || v.class_name);
   setText("v-manu", v.manufacturer || "");
+  renderBrand(v.manufacturer || "");
   const mm = v.master_mode;
   setTag("v-mm", mm ? enumShort(mm.mode, "VEHICLE_MASTER_MODE_") + (mm.spooled ? "" : " …") : "—",
     mm?.mode === "VEHICLE_MASTER_MODE_SCM" ? "warn" : mm?.mode === "VEHICLE_MASTER_MODE_STEALTH" ? "good" : "");
 
-  // shields
-  const faces = v.shields?.faces || [];
-  $("shield-faces").innerHTML = faces.map((r, i) =>
-    `<path class="face" d="${shieldArc(i, faces.length)}" stroke="${shieldColor(r)}" opacity="${0.25 + 0.75 * r}"/>`).join("");
-  setText("shield-lvl", v.shields ? `SHD ${pct(v.shields.level)}` : "NO SHIELDS");
+  // modellino 3D: scafo, sistemi e scudi
+  window.Ship3D?.update(v);
+  setText("shield-lvl", v.shields ? `SHD ${pct(v.shields.level)}` + (v.health !== undefined ? ` · HULL ${pct(v.health)}` : "") : "NO SHIELDS");
 
   // gauges
   const inst = v.flight?.instruments || {};

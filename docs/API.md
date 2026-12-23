@@ -14,6 +14,7 @@ Every request must use an IP address, `localhost`, a `.local` name or the PC's n
 | GET | `/api/stream` | real-time stream (Server-Sent Events) |
 | GET | `/api/state` | snapshot: status, latest frame, latest events |
 | GET | `/api/actions` | actions you can send to the game |
+| GET | `/api/brands` | manufacturer logos found in `static/brands/` |
 | POST | `/api/action` | send an action to the game |
 
 ## `GET /api/stream`
@@ -80,6 +81,15 @@ with urllib.request.urlopen("http://127.0.0.1:8642/api/stream") as r:
 
 In live mode the list comes from the game's `ListTriggerableActions`. If the game doesn't respond, the response
 is `502` with `{"error": "…", "actions": []}`.
+
+## `GET /api/brands`
+
+```json
+{"files": ["aegis.svg", "drake-interplanetary.png"]}
+```
+
+The image files in `static/brands/` whose names are lower case letters, digits and dashes, with a `.png`, `.jpg`,
+`.jpeg`, `.webp` or `.svg` extension. The page loads them from `/brands/<file>`.
 
 ## `GET /api/market/ores`, `/api/market/sell`, `/api/market/refine`
 

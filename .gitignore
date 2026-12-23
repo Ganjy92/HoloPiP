@@ -9,3 +9,7 @@ __pycache__/
 # passphrase del gioco: segreta, mai su git
 .passphrase
 *.passphrase
+
+# loghi dei produttori: asset di terzi, ognuno mette i suoi (vedi static/brands/README.md)
+static/brands/*
+!static/brands/README.md

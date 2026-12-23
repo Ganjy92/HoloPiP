@@ -24,7 +24,7 @@ tablet o un pannello del simpit. Dalla stessa pagina si possono inviare al gioco
 | **Biometrics** | salute, ossigeno, fame, sete, temperatura corporea, battito (con tracciato), gravità, pressione, temperatura esterna, radiazioni, atmosfera respirabile, intossicazione |
 | **Location** | gerarchia (sistema › pianeta › luogo), giurisdizione, zona di armistizio, CrimeStat, saldo aUEC, ruolo nell'equipaggio |
 | **Tracked contract** | titolo, committente, obiettivo corrente, avanzamento, tempo rimasto |
-| **Vehicle** | nome e costruttore, master mode, modalità operatore, scudi per faccia, scafo, idrogeno, carburante quantum, luci, porte, pannello delle 10 spie di allarme |
+| **Vehicle** | nome e costruttore (con il logo, se lo aggiungi), modellino 3D della nave, master mode, modalità operatore, scudi per faccia, scafo, idrogeno, carburante quantum, luci, porte, pannello delle 10 spie di allarme |
 | **Flight instruments** | bussola, velocità (in *c* durante il quantum), G attuali e di picco, quota, radar altimetro, variometro, densità atmosferica, carrello, VTOL, boost, stato degli assist IFCS |
 | **Quantum drive** | stato, destinazione, ETA, distanza, spool, calibrazione |
 | **Weapons** | gruppo attivo, stato di ogni arma, flare e chaff |
@@ -33,6 +33,25 @@ tablet o un pannello del simpit. Dalla stessa pagina si possono inviare al gioco
 | **Event log** | spawn, morte, a terra, entrata e uscita dal sedile |
 | **System / Network** | FPS, frame time, GPU, VRAM, ping, perdita pacchetti, banda, prestazioni del server, shard |
 | **Mining** | il tuo carico di minerale, dove venderlo grezzo o raffinato e quali raffinerie rendono di più (vedi sotto) |
+
+### Modellino della nave
+
+Il pannello Vehicle mostra la nave in 3D olografico dentro la bolla degli scudi. Gira lentamente; trascinala per
+ruotarla, doppio clic per tornare alla vista iniziale. Con la *riduzione del movimento* attiva nel sistema resta
+ferma.
+
+- **Scafo:** colorato in base alla salute totale, dal ciano (integro) all'ambra fino al rosso.
+- **Scudi:** ogni faccia (fronte, retro, sinistra, destra) prende il colore del proprio livello e lampeggia quando
+  viene colpita.
+- **Sistemi:** motori, armi, reattore, raffreddamento, quantum e radar prendono il colore della loro spia:
+  ciano OK, ambra problema minore, rosso grave, grigio spento. Un sistema in allarme ha anche un'etichetta.
+
+Il modellino è la stessa sagoma generica per tutte le navi: la telemetria non descrive la forma della nave, e dà
+la salute solo dello scafo nel suo insieme, non dei singoli componenti.
+
+**Loghi dei produttori:** HoloPiP non ne include, perché appartengono ai rispettivi proprietari. Metti le tue
+immagini in `static/brands/` (i nomi dei file sono nel [README](static/brands/README.md) della cartella): il logo
+compare accanto al nome della nave e, sfumato, dietro il modellino. Senza logo vedi le iniziali del produttore.
 
 ### Pannello Commands
 

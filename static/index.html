@@ -102,18 +102,21 @@
       <div class="col-xl-6 col-lg-7">
         <section class="pip" data-title="VEHICLE" data-label="VEHICLE">
           <header class="pip-h">
-            <span><span id="v-name">NO VEHICLE</span> <small id="v-manu" class="dim"></small></span>
+            <span class="v-title"><span id="v-brand" class="v-brand" hidden></span><span><span id="v-name">NO VEHICLE</span> <small id="v-manu" class="dim"></small></span></span>
             <span class="d-flex gap-2"><span id="v-mm" class="tag">—</span><span id="v-opmode" class="tag">—</span></span>
           </header>
           <div class="pip-b">
             <div class="row g-3 align-items-center">
-              <!-- Shields -->
-              <div class="col-sm-5 text-center">
-                <svg id="shield-svg" viewBox="0 0 200 215" class="shield-svg">
-                  <g id="shield-faces"></g>
-                  <path class="hull" d="M100 55 L118 95 L140 120 L140 135 L112 130 L106 150 L94 150 L88 130 L60 135 L60 120 L82 95 Z"/>
-                  <text x="100" y="208" text-anchor="middle" class="svg-lbl" id="shield-lvl">SHD —</text>
-                </svg>
+              <!-- Modellino 3D: scafo, sistemi e scudi -->
+              <div class="col-sm-5 text-center ship-col">
+                <div class="ship-stage">
+                  <img id="v-wall" class="ship-wall" alt="" hidden>
+                  <canvas id="ship-3d" class="ship-3d" role="img" aria-label="Ship model: no vehicle" title="Drag to rotate, double-click to reset"></canvas>
+                </div>
+                <div id="shield-lvl" class="svg-lbl">SHD —</div>
+                <div class="ship-key" aria-hidden="true">
+                  <span><i style="--k: var(--holo)"></i>OK</span><span><i style="--k: var(--amber)"></i>MINOR</span><span><i style="--k: var(--red)"></i>MAJOR</span><span><i style="--k: #46626f"></i>OFF</span>
+                </div>
               </div>
               <!-- Hull + fuel -->
               <div class="col-sm-7">
@@ -304,6 +307,7 @@
     </div>
   </div>
 
+  <script src="ship3d.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -127,11 +127,38 @@ body {
 
 .objective { border-left: 2px solid var(--amber); padding-left: .6rem; color: #ffe2b8; }
 
-/* shields */
-.shield-svg { width: 100%; max-width: 240px; }
-.shield-svg .hull { fill: rgba(79,216,255,.08); stroke: var(--holo); stroke-width: 1.5; }
-.shield-svg .face { fill: none; stroke-width: 9; stroke-linecap: butt; transition: stroke .2s, opacity .2s; }
-.svg-lbl { fill: var(--holo); font-family: var(--mono); font-size: 13px; letter-spacing: .1em; }
+/* modellino 3D della nave */
+.ship-stage { position: relative; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1; }
+.ship-3d { position: relative; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.ship-3d:active { cursor: grabbing; }
+/* logo del produttore come sfondo tenue, sfumato verso i bordi */
+.ship-wall {
+  position: absolute; inset: 12%; width: 76%; height: 76%; object-fit: contain;
+  opacity: .13; filter: grayscale(1) brightness(1.6);
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
+          mask-image: radial-gradient(closest-side, #000 55%, transparent);
+  pointer-events: none;
+}
+.svg-lbl { color: var(--holo); font-family: var(--mono); font-size: .82rem; letter-spacing: .1em; white-space: nowrap; }
+.ship-key { display: flex; justify-content: center; flex-wrap: wrap; gap: .25rem .7rem; margin-top: .3rem;
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--holo-mute); }
+.ship-key i { display: inline-block; width: .9em; height: 2px; margin-right: .35em; vertical-align: middle;
+  background: var(--k); box-shadow: 0 0 4px var(--k); }
+/* a pagina intera il modellino prende metà pannello */
+body.page-mode .page-on .ship-col, body.page-mode .page-on .ship-col + [class*="col-"] { flex: 0 0 50%; max-width: 50%; }
+body.page-mode .page-on .ship-stage { max-width: min(440px, calc((100vh - var(--chrome) - 300px) / var(--pz))); }
+
+/* targa del produttore accanto al nome nave */
+.v-title { display: inline-flex; align-items: center; gap: .55rem; min-width: 0; }
+.v-brand {
+  flex-shrink: 0; display: inline-grid; place-items: center; height: 1.7rem; min-width: 1.7rem; padding: 0 .4rem;
+  border: 1px solid var(--holo-dim); color: var(--holo); font-family: var(--mono); font-size: .72rem; letter-spacing: .12em;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  background: rgba(79,216,255,.08);
+}
+.v-brand[hidden] { display: none; }
+.v-brand.img { padding: .15rem .3rem; border-color: transparent; background: none; }
+.v-brand img { height: 1.4rem; max-width: 5.5rem; object-fit: contain; filter: drop-shadow(0 0 4px rgba(79,216,255,.45)); }
 
 /* annunciator */
 .annun { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }

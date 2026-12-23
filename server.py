@@ -28,6 +28,7 @@ import math
 import os
 import queue
 import random
+import re
 import socket
 import sys
 import threading
@@ -40,6 +41,9 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
+# loghi dei produttori messi dall'utente (non sono nella repo): drake-interplanetary.png, aegis.svg…
+BRANDS = STATIC / "brands"
+BRAND_FILE = re.compile(r"^[a-z0-9-]+\.(png|jpe?g|webp|svg)$")
 PROTO_DIR = ROOT / "proto"
 GEN_DIR = ROOT / "_generated"
 PASSPHRASE_FILE = ROOT / ".passphrase"
@@ -379,9 +383,11 @@ class DemoSource:
                 "lights_enabled": self.lights,
                 "doors": {"open_state": "DOOR_OPEN_STATE_CLOSED", "lock_state": "DOOR_LOCK_STATE_LOCKED"},
                 "annunciators": {
-                    "pwr": ann("NOMINAL"), "wpn": ann("NOMINAL"), "thr": ann("NOMINAL"),
+                    "pwr": ann("NOMINAL"),
+                    "wpn": ann("OFF") if self.mode == "VEHICLE_MASTER_MODE_NAVIGATION" else ann("NOMINAL"),
+                    "thr": ann("NOMINAL"),
                     "shld": ann("MINOR_FLASHING") if hit else ann("NOMINAL"),
-                    "cool": ann("NOMINAL"),
+                    "cool": ann("MINOR_ON") if (int(t) % 60) >= 45 else ann("NOMINAL"),
                     "qdrv": ann("NOMINAL") if qt_state != "QUANTUM_TRAVEL_STATE_COOLDOWN" else ann("MINOR_ON"),
                     "radr": ann("NOMINAL"), "prox": ann("OFF"),
                     "hit": ann("MAJOR_FLASHING") if hit else ann("OFF"), "misl": ann("OFF"),
@@ -420,7 +426,7 @@ class DemoSource:
                           "coolers": True, "life_support": True, "gravity_generators": True,
                           "sensors": True, "shield_generators": True, "shield_emitters": True},
                 "shields": {"level": sum(shield_faces) / 4, "faces": shield_faces},
-                "health": 0.97,
+                "health": 0.6 + 0.37 * math.cos(t / 30),   # scende e risale: mostra i colori dello scafo
                 "master_mode": {"mode": self.mode, "spooled": True},
                 "quantum_travel": quantum_qt,
             }},
@@ -618,6 +624,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(snap)
         if self.path.startswith("/api/market/"):
             return self._market()
+        if self.path == "/api/brands":
+            files = sorted(p.name for p in BRANDS.glob("*") if p.is_file() and BRAND_FILE.match(p.name)) \
+                if BRANDS.is_dir() else []
+            return self._json({"files": files})
         if self.path == "/api/actions":
             try:
                 return self._json({"actions": SOURCE.list_actions()})

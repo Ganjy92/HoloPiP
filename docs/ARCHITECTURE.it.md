@@ -24,7 +24,9 @@ Non ci sono framework web né build del frontend.
 | `server.py` | sorgenti dati (live e demo), hub, server HTTP, tramite verso i prezzi di UEX Corp (`Market`) |
 | `static/index.html` | struttura dei pannelli (Bootstrap 5.3 da CDN) |
 | `static/style.css` | tema PiP/MFD: colori, pannelli ad angoli tagliati, barre, spie, bussola |
-| `static/app.js` | connessione SSE, rendering dei pannelli, pannello comandi, modalità pagina, pagina Mining |
+| `static/app.js` | connessione SSE, rendering dei pannelli, pannello comandi, modalità pagina, pagina Mining, loghi dei produttori |
+| `static/ship3d.js` | modellino 3D della nave su canvas, disegnato a mano senza librerie |
+| `static/brands/` | loghi dei produttori aggiunti dall'utente (esclusi da git) |
 | `proto/` | `.proto` dello SDK, da copiare a mano (esclusi da git) |
 | `_generated/` | codice Python generato da `protoc` all'avvio (escluso da git) |
 | `.passphrase` | passphrase del gioco (esclusa da git) |
@@ -49,6 +51,7 @@ Le due sorgenti hanno la stessa interfaccia: `start()`, `list_actions()` e `trig
 **`DemoSource`** genera 20 frame al secondo con la stessa forma JSON del live:
 - un ciclo di quantum di 90 secondi (aligning, traveling, cooldown, idle);
 - un colpo sugli scudi frontali ogni 23 secondi, che accende le spie SHLD e HIT;
+- salute dello scafo che scende e risale lentamente, un allarme di raffreddamento ogni minuto, armi spente in NAV;
 - fame e sete che calano nel tempo;
 - alcuni comandi che cambiano davvero lo stato: carrello, luci e master mode.
 
