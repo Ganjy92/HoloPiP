@@ -251,6 +251,7 @@ window.Ship3D = (function () {
   function frame(t) {
     requestAnimationFrame(frame);
     if (document.hidden || !canvas.offsetParent) { lastT = t; return; }
+    if (t - lastT < 31) return;          // 30 fps bastano per una rotazione lenta: metà lavoro
     const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t;
     const still = reduced.matches;
     if (!dragging && !still && t > idleUntil) yaw += dt * 0.22;
@@ -289,13 +290,14 @@ window.Ship3D = (function () {
     const floorY = -(SH.ry + 0.08);
 
     // griglia sotto la nave
-    ctx.strokeStyle = `rgb(${C.holo})`; ctx.lineWidth = lw * 0.6;
+    const floor = new Path2D();
     for (let i = -4; i <= 4; i++) {
       for (const [a, b] of [[[i * 0.4, floorY, -1.6], [i * 0.4, floorY, 1.6]], [[-1.6, floorY, i * 0.4], [1.6, floorY, i * 0.4]]]) {
         const A = proj(a), B = proj(b);
-        ctx.globalAlpha = 0.07; ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+        floor.moveTo(A[0], A[1]); floor.lineTo(B[0], B[1]);
       }
     }
+    ctx.strokeStyle = `rgb(${C.holo})`; ctx.lineWidth = lw * 0.6; ctx.globalAlpha = 0.07; ctx.stroke(floor);
 
     if (!st) {
       drawSegs(model ? model.hull : Z.hull, C.off, 0.5, lw);
@@ -313,21 +315,30 @@ window.Ship3D = (function () {
     const shAnn = annColor(ann.shld);
     if (faces.length) {
       const scan = still ? null : ((t / 2600) % 1) * 2 * SH.rz - SH.rz;
-      const sc = ([x, y, z]) => [x * SH.rx, y * SH.ry, z * SH.rz];
+      // un tracciato per faccia e per fascia di profondità, più uno per la banda di scansione:
+      // una ventina di stroke() invece di una per segmento
+      const nf = faces.length;
+      const paths = Array.from({ length: nf }, () => ({ depth: Array.from({ length: BUCKETS }, () => new Path2D()), scan: new Path2D() }));
       for (const [ua, ub, lon] of shieldSegs) {
-        const f = faceOf(lon, faces.length), r = faces[f] ?? 0;
-        const a = sc(ua), b = sc(ub);
+        const f = faceOf(lon, nf);
+        const a = [ua[0] * SH.rx, ua[1] * SH.ry, ua[2] * SH.rz], b = [ub[0] * SH.rx, ub[1] * SH.ry, ub[2] * SH.rz];
         const A = proj(a), B = proj(b);
-        const depth = (A[2] + B[2]) / 2;
-        let alpha = (0.05 + 0.22 * r) * (0.35 + 0.65 * Math.max(0, Math.min(1, (depth + 1.5) / 3)));
-        if (scan !== null) alpha += 0.18 * Math.max(0, 1 - Math.abs((a[2] + b[2]) / 2 - -scan) / 0.18) * r;
-        alpha += 0.5 * (flashes[f] || 0);
-        alpha *= blink(shAnn.flash);
-        ctx.globalAlpha = Math.min(1, alpha);
-        ctx.strokeStyle = `rgb(${flashes[f] > 0.05 ? mix(healthColor(r), [255, 255, 255], flashes[f] * 0.6) : healthColor(r)})`;
-        ctx.lineWidth = lw * (0.8 + flashes[f]);
-        ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+        const d = Math.max(0, Math.min(0.999, ((A[2] + B[2]) / 2 + 1.5) / 3));
+        paths[f].depth[Math.floor(d * BUCKETS)].moveTo(A[0], A[1]);
+        paths[f].depth[Math.floor(d * BUCKETS)].lineTo(B[0], B[1]);
+        if (scan !== null && Math.abs((a[2] + b[2]) / 2 + scan) < 0.12) { paths[f].scan.moveTo(A[0], A[1]); paths[f].scan.lineTo(B[0], B[1]); }
       }
+      const bl = blink(shAnn.flash);
+      paths.forEach((p, f) => {
+        const r = faces[f] ?? 0, fl = flashes[f] || 0;
+        ctx.strokeStyle = `rgb(${fl > 0.05 ? mix(healthColor(r), [255, 255, 255], fl * 0.6) : healthColor(r)})`;
+        ctx.lineWidth = lw * (0.8 + fl);
+        p.depth.forEach((path, i) => {
+          ctx.globalAlpha = Math.min(1, (0.05 + 0.22 * r) * (0.35 + 0.65 * ((i + 0.5) / BUCKETS)) + 0.5 * fl) * bl;
+          ctx.stroke(path);
+        });
+        if (scan !== null) { ctx.globalAlpha = Math.min(1, 0.2 * r * bl); ctx.stroke(p.scan); }
+      });
     }
 
     // scafo colorato dalla salute
