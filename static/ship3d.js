@@ -4,6 +4,9 @@
 // la bolla degli scudi dal valore di ogni faccia (Front, Back, Left, Right).
 "use strict";
 
+// ?nofankit nell'indirizzo: ignora modelli e loghi del Fankit (per screenshot da condividere)
+window.HOLO_NOFANKIT = new URLSearchParams(location.search).has("nofankit");
+
 // Avviso richiesto dal Fankit Agreement: compare solo quando la pagina mostra un modello o un logo di CIG.
 window.holoAsset = (() => {
   const on = new Set();
@@ -157,7 +160,7 @@ window.Ship3D = (function () {
   // Senza quei file resta la sagoma generica qui sopra.
   let model = null, modelKey = null, shipFiles = null;
   const slug = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  fetch("/api/ships").then((r) => (r.ok ? r.json() : { files: [] }))
+  (window.HOLO_NOFANKIT ? Promise.resolve({ files: [] }) : fetch("/api/ships").then((r) => (r.ok ? r.json() : { files: [] })))
     .then((d) => { shipFiles = d.files || []; modelKey = null; if (st) pickModel(st.name); })
     .catch(() => { shipFiles = []; });
 

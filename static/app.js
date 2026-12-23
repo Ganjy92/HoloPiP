@@ -159,7 +159,7 @@ function renderContract(c) {
 // Le immagini non sono nella repo (sono asset CIG): ognuno le mette in static/brands/.
 // Il server elenca i file in /api/brands; se manca l'immagine si vede una sigla.
 let brandFiles = null;
-fetch("/api/brands").then((r) => r.json()).then((d) => { brandFiles = d.files || []; lastBrand = null; }).catch(() => { brandFiles = []; });
+(window.HOLO_NOFANKIT ? Promise.resolve({ files: [] }) : fetch("/api/brands").then((r) => r.json())).then((d) => { brandFiles = d.files || []; lastBrand = null; }).catch(() => { brandFiles = []; });
 let lastBrand = null;
 const slug = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function brandFile(manu) {
@@ -180,13 +180,12 @@ function renderBrand(manu) {
   const key = `${manu}|${brandFiles ? brandFiles.length : "?"}`;
   if (key === lastBrand) return;
   lastBrand = key;
-  const plate = $("v-brand"), wall = $("v-wall"), src = brandFile(manu);
-  if (!manu) { plate.hidden = true; wall.hidden = true; window.holoAsset?.("logo", false); return; }
+  const plate = $("v-brand"), src = brandFile(manu);
+  if (!manu) { plate.hidden = true; window.holoAsset?.("logo", false); return; }
   plate.hidden = false;
   plate.classList.toggle("img", !!src);
   plate.innerHTML = src ? `<img src="${src}" alt="${esc(manu)}">` : `<span>${esc(brandCode(manu))}</span>`;
   plate.title = manu;
-  if (src) { wall.src = src; wall.hidden = false; } else { wall.hidden = true; wall.removeAttribute("src"); }
   window.holoAsset?.("logo", !!src);
 }
 

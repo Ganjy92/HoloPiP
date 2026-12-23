@@ -10,7 +10,7 @@ Restano sul tuo PC, per uso personale.
   wireframe olografico leggero, e il pannello Vehicle lo usa quando voli con quella nave. Scudi, colore dello
   scafo e spie funzionano come prima. I motori sono la coda del modello. Per gli altri sistemi un allarme compare
   solo come etichetta, perché il modello non dice dove si trovano.
-- **Loghi:** il logo del produttore accanto al nome della nave e, sfumato, dietro il modellino.
+- **Loghi:** il logo del produttore accanto al nome della nave, mostrato così com'è, senza filtri né effetti.
 
 Navi presenti nel Fankit al momento: Aegis Sabre, Anvil F7C-M Super Hornet, Aopoa Khartu-al, ARGO MPUV Cargo,
 Banu Defender, CNOU Mustang Alpha, Crusader Mercury Starrunner, Drake Cutlass Black, Esperia Blade, Kruger
@@ -28,7 +28,25 @@ che devi leggere tu. In breve:
 - quando la dashboard mostra un modello o un logo del Fankit, aggiunge l'avviso richiesto dall'accordo, sotto il
   modellino e in fondo alla pagina.
 
+Nel Fankit ci sono anche le **Fan Kit Guidelines**. Dicono di non ricolorare, ribaltare, deformare o alterare gli
+asset, e di non aggiungere contorni, ombre, motivi o effetti. HoloPiP mostra i loghi senza modifiche. I modelli 3D
+invece diventano un wireframe semplificato e colorato in base alla salute dello scafo: è una versione alterata
+dell'asset, ed è per questo che resta solo sul tuo schermo (vedi sotto).
+
 HoloPiP è uno strumento non ufficiale fatto da fan, non approvato né affiliato a Cloud Imperium.
+
+## Screenshot e video
+
+- **Non pubblicare immagini o video in cui nella dashboard si vede un modello del Fankit.** Il wireframe è una
+  versione ricolorata e semplificata del modello, e le linee guida non consentono di mostrare asset alterati. Per
+  questo gli screenshot di questo repository mostrano solo la sagoma generica.
+- **Per gli screenshot da condividere,** apri la dashboard aggiungendo `?nofankit` in fondo all'indirizzo, per
+  esempio `http://127.0.0.1:8642/?nofankit`. Quella pagina ignora modelli e loghi del Fankit e mostra la sagoma
+  generica e le iniziali. Non si cancella niente: senza `?nofankit` torna tutto.
+- Se vuoi comunque condividere un'immagine con un logo del Fankit, le linee guida chiedono il logo *Made By The
+  Community* in un angolo (opacità almeno 50%, leggibile), l'avviso sui marchi in dimensione leggibile, e il
+  Fankit Agreement chiede di comunicare a CIG dove l'hai pubblicata. Prima leggi entrambi i documenti nella
+  cartella del Fankit.
 
 ## Passaggi
 

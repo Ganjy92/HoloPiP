@@ -131,14 +131,6 @@ body {
 .ship-stage { position: relative; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1; }
 .ship-3d { position: relative; display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
 .ship-3d:active { cursor: grabbing; }
-/* logo del produttore come sfondo tenue, sfumato verso i bordi */
-.ship-wall {
-  position: absolute; inset: 12%; width: 76%; height: 76%; object-fit: contain;
-  opacity: .13; filter: grayscale(1) brightness(1.6);
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent);
-          mask-image: radial-gradient(closest-side, #000 55%, transparent);
-  pointer-events: none;
-}
 .svg-lbl { color: var(--holo); font-family: var(--mono); font-size: .82rem; letter-spacing: .1em; white-space: nowrap; }
 .ship-key { display: flex; justify-content: center; flex-wrap: wrap; gap: .25rem .7rem; margin-top: .3rem;
   font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: var(--holo-mute); }
@@ -165,7 +157,8 @@ body.page-mode .page-on .ship-stage { max-width: min(440px, calc((100vh - var(--
 }
 .v-brand[hidden] { display: none; }
 .v-brand.img { padding: .15rem .3rem; border-color: transparent; background: none; }
-.v-brand img { height: 1.4rem; max-width: 5.5rem; object-fit: contain; filter: drop-shadow(0 0 4px rgba(79,216,255,.45)); }
+/* il logo si mostra così com'è: le linee guida del Fankit vietano ricolorarlo o aggiungere ombre ed effetti */
+.v-brand img { height: 1.4rem; max-width: 5.5rem; object-fit: contain; }
 
 /* annunciator */
 .annun { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
@@ -399,5 +392,3 @@ body.page-mode .page-on .m-cargo { max-height: calc((100vh - var(--chrome) - 280
   body.page-mode main section.pip.page-on { animation: none; }
   .ann.flash { animation-duration: 1.2s; }
 }
-/* con il modello vero il logo dietro resta appena accennato */
-.ship-stage.real .ship-wall { opacity: .06; }

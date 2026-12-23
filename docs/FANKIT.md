@@ -10,7 +10,7 @@ initials. If you want the real shape of your ship and the official logos, you ca
   wireframe, and the Vehicle panel uses it when you fly that ship. Shields, hull colour and warning lights work
   as before. Engines are the rear of the model. For the other systems an alarm shows only as a label, because
   the model doesn't say where they are.
-- **Logos:** the manufacturer logo next to the ship name and, faded, behind the model.
+- **Logos:** the manufacturer logo next to the ship name, shown as it is, with no filters or effects.
 
 Ships in the Fankit at the time of writing: Aegis Sabre, Anvil F7C-M Super Hornet, Aopoa Khartu-al, ARGO MPUV
 Cargo, Banu Defender, CNOU Mustang Alpha, Crusader Mercury Starrunner, Drake Cutlass Black, Esperia Blade,
@@ -28,7 +28,24 @@ The Fankit belongs to Cloud Imperium. You can download it only after signing in 
 - when the dashboard shows a Fankit model or logo, it adds the notice the agreement asks for, under the model
   and at the bottom of the page.
 
+The Fankit also comes with **Fan Kit Guidelines**. They say not to recolour, flip, distort or alter the assets,
+and not to add outlines, shadows, patterns or effects. HoloPiP shows the logos unchanged. The 3D models, on the
+other hand, are turned into a simplified wireframe coloured by hull health: that is an altered version of the
+asset, which is why it stays on your screen only (see below).
+
 HoloPiP is an unofficial fan tool and is not endorsed by or affiliated with Cloud Imperium.
+
+## Screenshots and videos
+
+- **Don't publish images or videos where a Fankit model appears in the dashboard.** The wireframe is a
+  recoloured, simplified version of the model, and the guidelines don't allow showing altered assets. The
+  screenshots in this repository only show the generic outline, for this reason.
+- **For screenshots to share,** open the dashboard with `?nofankit` at the end of the address, for example
+  `http://127.0.0.1:8642/?nofankit`. That page ignores the Fankit models and logos and shows the generic outline
+  and the initials. Nothing is deleted: without `?nofankit` everything comes back.
+- If you still want to share an image that shows a Fankit logo, the guidelines ask for the *Made By The
+  Community* logo in a corner (at least 50% opacity, legible), the trademark notice in a legible size, and the
+  Fankit Agreement asks you to tell CIG where you published it. Read both documents in your Fankit folder first.
 
 ## Steps
 

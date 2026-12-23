@@ -52,7 +52,8 @@ produttore compare con le sue iniziali.
 
 **Forma reale delle navi e loghi (facoltativi):** puoi importarli dal Fankit ufficiale RSI, per uso personale.
 Uno script converte i modelli 3D del Fankit in wireframe olografici e copia i loghi; i file restano sul tuo PC e
-non vengono mai pubblicati. Vedi [Forma reale delle navi e loghi dal Fankit RSI](docs/FANKIT.it.md).
+non vengono mai pubblicati. Non condividere screenshot in cui si vede un modello del Fankit; per gli screenshot
+apri la pagina con `?nofankit`. Vedi [Forma reale delle navi e loghi dal Fankit RSI](docs/FANKIT.it.md).
 
 ### Pannello Commands
 

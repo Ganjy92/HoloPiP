@@ -46,7 +46,8 @@ by its initials.
 
 **Real ship shapes and logos (optional):** you can import them from the official RSI Fankit, for personal use.
 A script converts the Fankit's 3D models into hologram wireframes and copies the logos; the files stay on your
-PC and are never published. See [Real ship shapes and logos from the RSI Fankit](docs/FANKIT.md).
+PC and are never published. Don't share screenshots that show a Fankit model; open the page with `?nofankit`
+for screenshots. See [Real ship shapes and logos from the RSI Fankit](docs/FANKIT.md).
 
 ### Commands panel
 
