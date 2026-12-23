@@ -253,6 +253,47 @@
           </div>
         </section>
       </div>
+
+      <!-- ===== Mining: carico inserito a mano + prezzi della community (UEX Corp) ===== -->
+      <div class="col-12">
+        <section class="pip" data-title="MINING" data-label="MINING">
+          <header class="pip-h"><span>MINING</span>
+            <span class="d-flex gap-1 align-items-center">
+              <span id="m-mode" class="tag dim">—</span>
+              <button id="m-refresh" class="btn-pip btn-sm" title="Reload prices">↻</button>
+            </span>
+          </header>
+          <div class="pip-b">
+            <div class="row g-3">
+              <div class="col-lg-5">
+                <div class="lbl mb-1">CARGO</div>
+                <div class="d-flex gap-1 mb-2">
+                  <select id="m-ore" class="form-select form-select-sm pip-input" aria-label="Ore"></select>
+                  <input id="m-scu" type="text" inputmode="decimal" autocomplete="off" class="form-control form-control-sm pip-input m-scu" placeholder="SCU" aria-label="SCU">
+                  <button id="m-add" class="btn-pip">+ ADD</button>
+                </div>
+                <ul id="m-cargo" class="m-cargo"><li class="dim">aggiungi il minerale che hai a bordo</li></ul>
+                <div class="m-total"><span class="lbl">EST. VALUE (RAW)</span><span id="m-total" class="val">—</span></div>
+              </div>
+              <div class="col-lg-7">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                  <div id="m-sel" class="m-sel">—</div>
+                  <div id="m-tabs" class="d-flex gap-1">
+                    <button class="btn-pip btn-sm on" data-t="raw">SELL RAW</button>
+                    <button class="btn-pip btn-sm" data-t="refined">SELL REFINED</button>
+                    <button class="btn-pip btn-sm" data-t="refine">REFINERIES</button>
+                  </div>
+                </div>
+                <div id="m-table" class="m-table"><span class="dim small">scegli un minerale dal carico</span></div>
+              </div>
+            </div>
+            <div class="m-foot lbl mt-2">
+              Community prices from <a href="https://uexcorp.space" target="_blank" rel="noopener noreferrer">UEX Corp</a>,
+              estimates with no warranty · <span id="m-status"></span>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
 

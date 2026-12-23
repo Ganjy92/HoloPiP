@@ -81,6 +81,32 @@ with urllib.request.urlopen("http://127.0.0.1:8642/api/stream") as r:
 In live, l'elenco arriva da `ListTriggerableActions` del gioco. Se il gioco non risponde, la risposta è
 `502` con `{"error": "…", "actions": []}`.
 
+## `GET /api/market/ores`, `/api/market/sell`, `/api/market/refine`
+
+Dati della pagina Mining, presi dalla [API di UEX Corp](https://uexcorp.space/api/documentation/). Il server
+tiene in cache le risposte di UEX (prezzi 30 minuti, elenco dei minerali 1 ora, raffinerie 1 giorno) e, se UEX
+non risponde, usa l'ultima copia valida. Con `--no-market` tutti e tre rispondono `404`.
+
+- `GET /api/market/ores`: minerali estraibili, ciascuno con il prodotto raffinato corrispondente, se esiste.
+
+  ```json
+  {"ores": [{"id": 59, "name": "Quantainium (Raw)", "code": "…", "refined_id": 58, "refined_name": "Quantainium"}]}
+  ```
+
+- `GET /api/market/sell?id=59`: terminali che comprano il minerale grezzo e, se si può raffinare, il prodotto
+  raffinato. Le righe sono ordinate dal prezzo più alto. `price` è in aUEC per SCU e `updated` è un timestamp Unix.
+
+  ```json
+  {"ore": {…}, "raw": [{"terminal": "…", "system": "Stanton", "place": "Stanton · MicroTech · …",
+   "price": 55000, "avg_week": 0, "updated": 1795986981}], "refined": [ … ]}
+  ```
+
+- `GET /api/market/refine?id=59`: bonus di resa di ogni raffineria per il minerale (`bonus` in %) e i metodi di
+  raffinazione, con `yield`, `cost` e `speed` valutati da 1 a 3.
+
+Errori: `400` se `id` non è un numero, `404` per un minerale sconosciuto, `502` se UEX non risponde e non c'è
+niente in cache.
+
 ## `POST /api/action`
 
 Body:

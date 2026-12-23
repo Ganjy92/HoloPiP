@@ -81,6 +81,31 @@ with urllib.request.urlopen("http://127.0.0.1:8642/api/stream") as r:
 In live mode the list comes from the game's `ListTriggerableActions`. If the game doesn't respond, the response
 is `502` with `{"error": "…", "actions": []}`.
 
+## `GET /api/market/ores`, `/api/market/sell`, `/api/market/refine`
+
+Data for the Mining page, from the [UEX Corp API](https://uexcorp.space/api/documentation/). The server caches
+UEX responses (prices 30 minutes, ore list 1 hour, refineries 1 day) and serves the last good copy if UEX is
+unreachable. With `--no-market` all three return `404`.
+
+- `GET /api/market/ores`: mineable ores, each with its refined counterpart if there is one.
+
+  ```json
+  {"ores": [{"id": 59, "name": "Quantainium (Raw)", "code": "…", "refined_id": 58, "refined_name": "Quantainium"}]}
+  ```
+
+- `GET /api/market/sell?id=59`: terminals that buy the ore raw and, if it can be refined, the refined product.
+  Rows are sorted by price, highest first. `price` is in aUEC per SCU and `updated` is a Unix timestamp.
+
+  ```json
+  {"ore": {…}, "raw": [{"terminal": "…", "system": "Stanton", "place": "Stanton · MicroTech · …",
+   "price": 55000, "avg_week": 0, "updated": 1795986981}], "refined": [ … ]}
+  ```
+
+- `GET /api/market/refine?id=59`: yield bonus per refinery for the ore (`bonus` in %) and the refining methods,
+  with `yield`, `cost` and `speed` rated from 1 to 3.
+
+Errors: `400` if `id` is not a number, `404` for an unknown ore, `502` if UEX is unreachable and nothing is cached.
+
 ## `POST /api/action`
 
 Body:

@@ -35,7 +35,8 @@ import time
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+import urllib.request
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -445,6 +446,107 @@ class DemoSource:
 # --------------------------------------------------------------------------- #
 # HTTP
 # --------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# Mercato: prezzi dei minerali da UEX Corp (dati della community)
+# --------------------------------------------------------------------------- #
+# Al servizio esterno non va nessun dato della telemetria: scarichiamo le tabelle
+# per materiale e filtriamo qui. UEX vede solo l'indirizzo IP del PC.
+UEX_API = "https://api.uexcorp.uk/2.0/"
+UEX_TTL = {  # secondi, come indicato nella documentazione UEX
+    "commodities": 3600, "commodities_raw_prices": 1800, "commodities_prices": 1800,
+    "refineries_yields": 86400, "refineries_methods": 86400,
+}
+USER_AGENT = "HoloPiP/1.0 (+https://github.com/Ganjy92/HoloPiP)"
+
+
+class MarketError(Exception):
+    pass
+
+
+class Market:
+    def __init__(self) -> None:
+        self.cache: dict[str, tuple[float, list]] = {}
+        self.lock = threading.Lock()
+
+    def _get(self, resource: str, **params) -> list[dict]:
+        key = resource + "?" + urlencode(sorted(params.items()))
+        with self.lock:
+            hit = self.cache.get(key)
+        if hit and time.time() - hit[0] < UEX_TTL[resource]:
+            return hit[1]
+        url = UEX_API + resource + "/" + ("?" + urlencode(params) if params else "")
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                body = json.loads(r.read(8 * 1024 * 1024))
+            if body.get("status") != "ok":
+                raise MarketError(f"UEX: {body.get('status')}")
+            data = body.get("data") or []
+        except Exception as e:
+            if hit:                      # meglio un prezzo vecchio che niente
+                return hit[1]
+            raise MarketError(f"UEX non raggiungibile: {e}") from e
+        with self.lock:
+            self.cache[key] = (time.time(), data)
+        return data
+
+    @staticmethod
+    def _place(r: dict) -> str:
+        parts = [r.get("star_system_name"), r.get("planet_name"), r.get("moon_name") or r.get("orbit_name")]
+        return " · ".join(dict.fromkeys(x for x in parts if x))
+
+    def _commodities(self) -> dict[int, dict]:
+        return {int(r["id"]): r for r in self._get("commodities")}
+
+    def ores(self) -> list[dict]:
+        """Materiali minabili (grezzi) con il corrispondente raffinato, se esiste."""
+        com = self._commodities()
+        refined = {r["name"].lower(): r for r in com.values() if r.get("is_refined")}
+        out = []
+        for r in com.values():
+            # minerali da estrarre (nave, veicolo o a mano); niente rottami, semi o sacche organiche
+            if not r.get("is_raw") or not (r.get("kind") == "Mineral" or r.get("is_extractable")):
+                continue
+            base = r["name"].replace(" (Ore)", "").replace(" (Raw)", "")
+            ref = refined.get(base.lower()) if base != r["name"] else None
+            out.append({
+                "id": int(r["id"]), "name": r["name"], "code": r.get("code"),
+                "refined_id": int(ref["id"]) if ref else None, "refined_name": ref["name"] if ref else None,
+            })
+        return sorted(out, key=lambda x: x["name"].lower())
+
+    def _rows(self, rows: list[dict]) -> list[dict]:
+        out = [{
+            "terminal": r.get("terminal_name"), "system": r.get("star_system_name"), "place": self._place(r),
+            "price": r.get("price_sell") or 0, "avg_week": r.get("price_sell_avg_week") or 0,
+            "updated": r.get("date_modified") or 0,
+        } for r in rows if (r.get("price_sell") or 0) > 0]
+        return sorted(out, key=lambda x: -x["price"])
+
+    def sell(self, ore_id: int) -> dict:
+        ore = next((o for o in self.ores() if o["id"] == ore_id), None)
+        if not ore:
+            raise LookupError("unknown ore id")
+        raw = self._rows(self._get("commodities_raw_prices", id_commodity=ore_id))
+        if not raw:   # gemme come Hadanite o Aphorite: UEX le elenca tra le merci normali
+            raw = self._rows(self._get("commodities_prices", id_commodity=ore_id))
+        res = {"ore": ore, "raw": raw, "refined": []}
+        if ore["refined_id"]:
+            res["refined"] = self._rows(self._get("commodities_prices", id_commodity=ore["refined_id"]))
+        return res
+
+    def refine(self, ore_id: int) -> dict:
+        yields = [{
+            "terminal": r.get("terminal_name"), "system": r.get("star_system_name"), "place": self._place(r),
+            "bonus": r.get("value") or 0, "updated": r.get("date_modified") or 0,
+        } for r in self._get("refineries_yields") if int(r.get("id_commodity") or 0) == ore_id]
+        methods = [{"name": r["name"], "yield": r.get("rating_yield"), "cost": r.get("rating_cost"),
+                    "speed": r.get("rating_speed")} for r in self._get("refineries_methods")]
+        return {"yields": sorted(yields, key=lambda x: -x["bonus"]),
+                "methods": sorted(methods, key=lambda m: (-(m["yield"] or 0), m["cost"] or 0))}
+
+
+MARKET: Market | None = None
 SOURCE: LiveSource | DemoSource
 
 
@@ -514,12 +616,33 @@ class Handler(SimpleHTTPRequestHandler):
             with HUB.lock:  # copia sotto lock, scrittura fuori: un client lento non blocca l'hub
                 snap = {"status": dict(HUB.status), "frame": HUB.latest, "events": list(HUB.events)}
             return self._json(snap)
+        if self.path.startswith("/api/market/"):
+            return self._market()
         if self.path == "/api/actions":
             try:
                 return self._json({"actions": SOURCE.list_actions()})
             except Exception as e:
                 return self._json({"error": str(e), "actions": []}, HTTPStatus.BAD_GATEWAY)
         return super().do_GET()
+
+    def _market(self):
+        if MARKET is None:
+            return self._json({"error": "market disabled (--no-market)"}, HTTPStatus.NOT_FOUND)
+        u = urlsplit(self.path)
+        q = parse_qs(u.query)
+        try:
+            if u.path == "/api/market/ores":
+                return self._json({"ores": MARKET.ores()})
+            if u.path in ("/api/market/sell", "/api/market/refine"):
+                ore_id = int((q.get("id") or ["x"])[0])
+                return self._json(MARKET.sell(ore_id) if u.path.endswith("sell") else MARKET.refine(ore_id))
+        except ValueError:
+            return self._json({"error": "id must be a number"}, HTTPStatus.BAD_REQUEST)
+        except LookupError as e:
+            return self._json({"error": str(e)}, HTTPStatus.NOT_FOUND)
+        except MarketError as e:
+            return self._json({"error": str(e)}, HTTPStatus.BAD_GATEWAY)
+        return self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
     def do_POST(self):
         if not self._host_allowed():
@@ -586,7 +709,12 @@ def main() -> None:
                     help="file con la passphrase nella prima riga (default: .passphrase)")
     ap.add_argument("--host", default="127.0.0.1", help="interfaccia HTTP (0.0.0.0 per tablet in LAN)")
     ap.add_argument("--port", type=int, default=8642)
+    ap.add_argument("--no-market", action="store_true",
+                    help="disattiva la pagina Mining e ogni richiesta ai prezzi di UEX Corp")
     args = ap.parse_args()
+
+    global MARKET
+    MARKET = None if args.no_market else Market()
 
     if args.demo:
         SOURCE = DemoSource()

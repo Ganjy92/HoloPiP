@@ -32,6 +32,7 @@ tablet o un pannello del simpit. Dalla stessa pagina si possono inviare al gioco
 | **Commands** | azioni attivabili, come elenco con filtro o come pagine PiP per categoria (vedi sotto) |
 | **Event log** | spawn, morte, a terra, entrata e uscita dal sedile |
 | **System / Network** | FPS, frame time, GPU, VRAM, ping, perdita pacchetti, banda, prestazioni del server, shard |
+| **Mining** | il tuo carico di minerale, dove venderlo grezzo o raffinato e quali raffinerie rendono di più (vedi sotto) |
 
 ### Pannello Commands
 
@@ -71,6 +72,30 @@ per tornare a vedere tutti i pannelli. La pagina ricorda la modalità e l'ultima
 Sulla pagina Commands in vista PiP, <kbd>Q</kbd>/<kbd>E</kbd>, le frecce e lo swipe agiscono sui comandi come
 descritto sopra; per cambiare pagina usa <kbd>A</kbd>/<kbd>D</kbd> o le schede. I tasti dei comandi funzionano
 solo mentre la pagina Commands è sullo schermo, quindi <kbd>Invio</kbd> non invia mai un comando da un'altra pagina.
+
+### Pagina Mining
+
+![Pagina Mining](docs/img/mining.jpg)
+
+La telemetria del gioco **non contiene dati sul minerale**: dice solo quando il sedile è in modalità mining.
+Per questo il carico si inserisce a mano: scegli il minerale, scrivi gli SCU (va bene sia la virgola sia il
+punto) e premi **+ ADD**. La pagina ricorda l'elenco in questo browser.
+
+- **Carico:** per ogni minerale, il valore stimato al miglior prezzo recente e il terminale che lo paga. Il
+  sistema stellare in cui ti trovi viene prima: lo legge dalla telemetria, dentro il tuo browser. In fondo c'è
+  il totale.
+- **SELL RAW / SELL REFINED:** i dieci terminali migliori per il minerale selezionato, con il valore dei tuoi
+  SCU. ◆ indica i terminali del sistema in cui sei. *SELL REFINED* mostra il prezzo come se tutto il carico
+  diventasse raffinato, prima di perdite e costi di raffinazione.
+- **REFINERIES:** il bonus di resa di ogni raffineria per quel minerale e i metodi di raffinazione valutati per
+  resa, costo e velocità.
+- **AGE** indica quanto è vecchio ogni prezzo: ambra dopo 14 giorni, rosso dopo 60. I prezzi con più di 90
+  giorni sono attenuati, in fondo all'elenco ed esclusi dalle stime finché ne esiste uno più recente.
+- In modalità pagina, la dashboard passa da sola alla pagina Mining quando il sedile entra in modalità mining.
+
+I prezzi sono segnalazioni della community raccolte da [UEX Corp](https://uexcorp.space), senza garanzia. Il
+server scarica le tabelle dei prezzi per minerale e non invia mai a UEX dati della telemetria (vedi
+[I tuoi dati](#i-tuoi-dati)). Avvia con `--no-market` per disattivare i prezzi della pagina.
 
 ## Avvio rapido (demo)
 
@@ -166,6 +191,7 @@ Apri <http://127.0.0.1:8642>. In alto a sinistra compare **DEMO · LINKED**.
 | `--endpoint` | `127.0.0.1:2942` | indirizzo del servizio di telemetria |
 | `--host` | `127.0.0.1` | interfaccia della pagina web; `0.0.0.0` per aprirla da un tablet in LAN |
 | `--port` | `8642` | porta della pagina web |
+| `--no-market` | spento | disattiva i prezzi della pagina Mining: nessuna richiesta a UEX Corp |
 
 ## Usarla da iPad o tablet
 
@@ -238,11 +264,15 @@ Il servizio di telemetria del gioco può restare su *Local Only*.
 - **Cosa legge:** la telemetria che il gioco invia sul tuo PC: parametri vitali, posizione, nave, armi, saldo,
   handle del giocatore e, se le attivi, statistiche di debug.
 - **Dove va:** solo alla pagina della dashboard, sul tuo PC o su un dispositivo della rete locale se avvii con
-  `--host 0.0.0.0`. Niente viene inviato su internet, raccolto o condiviso.
+  `--host 0.0.0.0`. Nessun dato della telemetria viene inviato su internet, raccolto o condiviso.
 - **Cosa conserva:** l'ultimo frame e gli ultimi 50 eventi, solo in memoria. Su disco non scrive nulla, a parte
   il tuo file `.passphrase`. Quando fermi il server sparisce tutto.
 - **Richieste esterne:** la pagina scarica Bootstrap da `cdn.jsdelivr.net` e i font da Google Fonts, quindi
   questi servizi vedono il tuo indirizzo IP. A loro non arriva nessun dato di telemetria.
+- **Prezzi dei minerali:** per la pagina Mining il server scarica le tabelle pubbliche dei prezzi dall'API di
+  UEX Corp (`api.uexcorp.uk`), le tiene in memoria fino a 30 minuti e le filtra sul tuo PC. UEX vede il tuo
+  indirizzo IP e quale minerale consulti, mai posizione, handle, carico o altri dati della telemetria. L'elenco
+  del carico resta nel browser. `--no-market` disattiva queste richieste.
 - **Comandi:** la dashboard invia un comando al gioco solo quando clicchi il suo pulsante. Gli aggiornamenti
   della telemetria non fanno mai partire un comando da soli.
 

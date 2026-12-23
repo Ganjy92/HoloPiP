@@ -328,6 +328,7 @@ function render() {
     const hasVeh = renderVehicle(latest.vehicle);
     if (!hasVeh) { renderFlight(null); renderQuantum(null); }
     renderWeapons(latest.weapons);
+    miningTick();
   }
   const stale = Date.now() - lastFrameAt > 2000;
   $("offline").classList.toggle("d-none", !stale || !linkStatus.connected);
@@ -630,6 +631,167 @@ document.addEventListener("touchend", (ev) => {
 });
 setPageMode(pageMode);
 
+// ---------------------------------------------------------------- mining
+// Il gioco non invia dati sul minerale: il carico si inserisce a mano. I prezzi arrivano da UEX Corp
+// tramite il nostro server (/api/market/*), che non manda a UEX nessun dato della telemetria.
+const MINING_MODE = "ACTOR_OPERATOR_MODE_MINING";
+const mine = { ores: [], byId: {}, cargo: [], sel: null, tab: "raw", data: {} };
+try {
+  mine.cargo = JSON.parse(localStorage.getItem("holopip.cargo") || "[]")
+    .filter((c) => Number.isInteger(c.id) && c.scu > 0);
+} catch { mine.cargo = []; }
+const saveCargo = () => localStorage.setItem("holopip.cargo", JSON.stringify(mine.cargo));
+
+// sistema stellare attuale, dalla telemetria (resta nel browser)
+const currentSystem = () => ((latest?.actor?.state?.location?.hierarchy || [])[0]?.display_name || "").toLowerCase();
+const inSystem = (row, sys) => !!sys && !!row.system && sys.includes(row.system.toLowerCase());
+const ageDays = (ts) => (Date.now() / 1000 - ts) / 86400;
+const fmtAge = (ts) => (!ts ? "—" : ageDays(ts) < 1 ? `${Math.max(1, Math.round(ageDays(ts) * 24))} h` : `${Math.round(ageDays(ts))} d`);
+const ageCls = (ts) => (!ts || ageDays(ts) > 60 ? "old" : ageDays(ts) > 14 ? "aging" : "");
+const STALE_DAYS = 90;   // prezzi più vecchi: in fondo alla tabella e fuori dalla stima, se ce n'è uno più recente
+const fresh = (r) => r.updated && ageDays(r.updated) <= STALE_DAYS;
+
+async function mget(path) {
+  const r = await fetch(path);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+async function loadOres() {
+  setText("m-status", "caricamento…");
+  try {
+    const j = await mget("/api/market/ores");
+    mine.ores = j.ores;
+    mine.byId = Object.fromEntries(j.ores.map((o) => [o.id, o]));
+    $("m-ore").innerHTML = j.ores.map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
+    if (!mine.sel && mine.cargo.length) mine.sel = mine.cargo[0].id;
+    if (mine.sel) $("m-ore").value = mine.sel;
+    await refreshMarket();
+  } catch (e) {
+    setText("m-status", /disabled/.test(e.message) ? "prezzi disattivati (--no-market)" : `errore: ${e.message}`);
+  }
+}
+
+// prezzi di un minerale; il browser li tiene 5 minuti, il server 30
+async function fetchOre(id, force) {
+  const c = mine.data[id];
+  if (c && !force && Date.now() - c.at < 300000) return c;
+  const [sell, refine] = await Promise.all([mget(`/api/market/sell?id=${id}`), mget(`/api/market/refine?id=${id}`)]);
+  return (mine.data[id] = { at: Date.now(), sell, refine });
+}
+
+async function refreshMarket(force = false) {
+  const ids = [...new Set([...mine.cargo.map((c) => c.id), mine.sel])].filter((id) => mine.byId[id]);
+  try {
+    await Promise.all(ids.map((id) => fetchOre(id, force)));
+    setText("m-status", `${mine.ores.length} ores · updated ${new Date().toLocaleTimeString("it-IT")}`);
+  } catch (e) { setText("m-status", `errore: ${e.message}`); }
+  drawCargo(); drawMarketTable();
+}
+
+// miglior prezzo recente: prima nel sistema in cui sei, poi ovunque; se sono tutti vecchi, il migliore vecchio.
+// Le righe arrivano già ordinate per prezzo.
+function bestRow(rows) {
+  const sys = currentSystem();
+  return rows.find((r) => fresh(r) && inSystem(r, sys)) || rows.find(fresh) || rows[0] || null;
+}
+
+function drawCargo() {
+  let total = 0, missing = false;
+  $("m-cargo").innerHTML = mine.cargo.map((c, i) => {
+    const o = mine.byId[c.id], d = mine.data[c.id];
+    const best = d ? bestRow(d.sell.raw) : null;
+    const value = best ? best.price * c.scu : null;
+    if (value === null) missing = true; else total += value;
+    return `<li class="${c.id === mine.sel ? "sel" : ""}" data-i="${i}">` +
+      `<span class="m-name">${esc(o ? o.name : "#" + c.id)}</span><span class="m-q">${fmt(c.scu, 2)} SCU</span>` +
+      `<span class="m-v">${value === null ? "—" : fmt(value) + " aUEC"}</span>` +
+      `<button class="m-del" data-del="${i}" title="Remove">×</button>` +
+      `<span class="m-where">${best ? "▸ " + esc(best.terminal) : ""}</span></li>`;
+  }).join("") || '<li class="dim">aggiungi il minerale che hai a bordo</li>';
+  setText("m-total", mine.cargo.length ? `${fmt(total)} aUEC${missing ? " *" : ""}` : "—");
+}
+
+function drawMarketTable() {
+  document.querySelectorAll("#m-tabs [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === mine.tab));
+  const o = mine.byId[mine.sel], d = mine.data[mine.sel], el = $("m-table");
+  $("m-sel").innerHTML = o ? `${esc(o.name)}${o.refined_name ? ` <span class="dim">→ ${esc(o.refined_name)}</span>` : ""}` : "—";
+  if (!o) { el.innerHTML = '<span class="dim small">scegli un minerale</span>'; return; }
+  if (!d) { el.innerHTML = '<span class="dim small">caricamento…</span>'; return; }
+  const sys = currentSystem(), scu = mine.cargo.find((c) => c.id === mine.sel)?.scu || 0;
+  const here = (r) => (inSystem(r, sys) ? 1 : 0);
+  // recenti prima, poi il tuo sistema; l'ordinamento è stabile, quindi dentro ogni gruppo resta l'ordine per prezzo
+  const bySystem = (rows) => [...rows].sort((a, b) => fresh(b) - fresh(a) || here(b) - here(a));
+  const mark = (r) => `<td class="m-here">${here(r) ? "◆" : ""}</td>`;
+  const age = (r) => `<td class="r ${ageCls(r.updated)}">${fmtAge(r.updated)}</td>`;
+
+  if (mine.tab === "refine") {
+    const dots = (n) => "●".repeat(n || 0) + "○".repeat(Math.max(0, 3 - (n || 0)));
+    const ys = bySystem(d.refine.yields).slice(0, 10);
+    el.innerHTML = (ys.length
+      ? `<table class="m-t"><thead><tr><th></th><th>REFINERY</th><th class="m-loc">LOCATION</th><th class="r">YIELD</th><th class="r">AGE</th></tr></thead><tbody>` +
+        ys.map((r) => `<tr class="${here(r) ? "here" : ""} ${fresh(r) ? "" : "stale"}">${mark(r)}<td>${esc(r.terminal)}</td><td class="m-loc dim">${esc(r.place)}</td>` +
+          `<td class="r ${r.bonus > 0 ? "up" : r.bonus < 0 ? "down" : ""}">${r.bonus > 0 ? "+" : ""}${fmt(r.bonus)}%</td>${age(r)}</tr>`).join("") + "</tbody></table>"
+      : '<div class="dim small">nessuna resa registrata per questo minerale</div>') +
+      `<table class="m-t mt-2"><thead><tr><th>METHOD</th><th>YIELD</th><th>COST</th><th>SPEED</th></tr></thead><tbody>` +
+      d.refine.methods.map((m) => `<tr><td>${esc(m.name)}</td><td class="dots">${dots(m.yield)}</td><td class="dots">${dots(m.cost)}</td><td class="dots">${dots(m.speed)}</td></tr>`).join("") +
+      "</tbody></table>";
+    return;
+  }
+  const rows = bySystem(mine.tab === "raw" ? d.sell.raw : d.sell.refined).slice(0, 10);
+  if (!rows.length) {
+    el.innerHTML = `<div class="dim small">${mine.tab === "refined" && !o.refined_id ? "questo minerale si vende solo grezzo" : "nessun prezzo registrato"}</div>`;
+    return;
+  }
+  el.innerHTML = `<table class="m-t"><thead><tr><th></th><th>TERMINAL</th><th class="m-loc">LOCATION</th><th class="r">aUEC/SCU</th>${scu ? '<th class="r">VALUE</th>' : ""}<th class="r">AGE</th></tr></thead><tbody>` +
+    rows.map((r) => `<tr class="${here(r) ? "here" : ""} ${fresh(r) ? "" : "stale"}">${mark(r)}<td>${esc(r.terminal)}</td><td class="m-loc dim">${esc(r.place)}</td>` +
+      `<td class="r">${fmt(r.price)}</td>${scu ? `<td class="r">${fmt(r.price * scu)}</td>` : ""}${age(r)}</tr>`).join("") + "</tbody></table>" +
+    (mine.tab === "refined" && scu ? '<div class="dim small mt-1">come se tutto il carico diventasse raffinato: prima di perdite e costi di raffinazione</div>' : "");
+}
+
+$("m-add").addEventListener("click", () => {
+  const id = +$("m-ore").value, scu = parseFloat(String($("m-scu").value).replace(",", "."));
+  if (!mine.byId[id] || !(scu > 0) || scu > 100000) { $("m-scu").focus(); return; }
+  const ex = mine.cargo.find((c) => c.id === id);
+  if (ex) ex.scu = +(ex.scu + scu).toFixed(2); else mine.cargo.push({ id, scu: +scu.toFixed(2) });
+  mine.sel = id; $("m-scu").value = "";
+  saveCargo(); refreshMarket();
+});
+$("m-scu").addEventListener("keydown", (ev) => { if (ev.key === "Enter") $("m-add").click(); });
+$("m-ore").addEventListener("change", () => { mine.sel = +$("m-ore").value; refreshMarket(); });
+$("m-cargo").addEventListener("click", (ev) => {
+  const del = ev.target.closest("[data-del]");
+  if (del) {
+    const c = mine.cargo.splice(+del.dataset.del, 1)[0];
+    if (c && c.id === mine.sel) mine.sel = mine.cargo[0]?.id ?? null;
+    saveCargo(); drawCargo(); drawMarketTable();
+    return;
+  }
+  const li = ev.target.closest("li[data-i]");
+  if (li) { mine.sel = mine.cargo[+li.dataset.i].id; $("m-ore").value = mine.sel; refreshMarket(); }
+});
+$("m-tabs").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-t]");
+  if (b) { mine.tab = b.dataset.t; drawMarketTable(); }
+});
+$("m-refresh").addEventListener("click", () => refreshMarket(true));
+
+// chiamata dal render: stato mining, salto automatico alla pagina, ricalcolo se cambi sistema
+let lastOpMode, lastSys;
+function miningTick() {
+  const mode = latest?.actor?.state?.operator_mode;
+  if (mode !== lastOpMode) {
+    lastOpMode = mode;
+    const mining = mode === MINING_MODE;
+    setTag("m-mode", mining ? "MINING ACTIVE" : "—", mining ? "good" : "dim");
+    if (mining && pageMode) showPage(pages.findIndex((p) => p.key === "MINING"));
+  }
+  const sys = currentSystem();
+  if (sys !== lastSys) { lastSys = sys; drawCargo(); drawMarketTable(); }
+}
+
 connect();
 loadActions();
+loadOres();
 setInterval(render, 50);

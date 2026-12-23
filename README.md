@@ -28,6 +28,7 @@ From the same page you can send the game its non-combat commands (landing gear, 
 | **Commands** | the actions you can trigger, as a filterable list or as PiP pages by category (see below) |
 | **Event log** | spawn, death, downed, entering and leaving a seat |
 | **System / Network** | FPS, frame time, GPU, VRAM, ping, packet loss, bandwidth, server performance, shard |
+| **Mining** | your ore cargo, where to sell it raw or refined, and which refineries give the best yield (see below) |
 
 ### Commands panel
 
@@ -66,6 +67,29 @@ see every panel. The page remembers the mode and the last page you opened.
 On the Commands page in PiP view, <kbd>Q</kbd>/<kbd>E</kbd>, the arrows and swipes act on the commands as
 described above; use <kbd>A</kbd>/<kbd>D</kbd> or the tabs to change page. Command keys only work while the
 Commands page is on screen, so <kbd>Enter</kbd> never sends a command from another page.
+
+### Mining page
+
+![Mining page](docs/img/mining.jpg)
+
+The game's telemetry has **no data about ore**: it only says when your seat is in mining mode. So you enter your
+cargo by hand: pick the ore, type its SCU (a comma or a dot both work) and press **+ ADD**. The page remembers
+the list in this browser.
+
+- **Cargo:** for each ore, the estimated value at the best recent price and the terminal that pays it. Your
+  current star system comes first, read from the telemetry inside your browser. The total is at the bottom.
+- **SELL RAW / SELL REFINED:** the ten best terminals for the selected ore, with the value of your SCU. ◆ marks
+  terminals in your current system. *SELL REFINED* shows the price as if all your cargo became refined, before
+  refining losses and costs.
+- **REFINERIES:** the yield bonus of each refinery for that ore, and the refining methods rated for yield, cost
+  and speed.
+- **AGE** shows how old each price is: amber after 14 days, red after 60. Prices older than 90 days are dimmed,
+  listed last and left out of the estimates while a newer one exists.
+- In page mode, the dashboard jumps to the Mining page when your seat switches to mining mode.
+
+Prices are community reports from [UEX Corp](https://uexcorp.space) and come with no warranty. The server
+downloads whole price tables by ore and never sends UEX anything from the telemetry (see
+[Your data](#your-data)). Start with `--no-market` to turn the page's prices off.
 
 ## Quick start (demo)
 
@@ -162,6 +186,7 @@ Open <http://127.0.0.1:8642>. The top bar shows **DEMO · LINKED**.
 | `--endpoint` | `127.0.0.1:2942` | address of the telemetry service |
 | `--host` | `127.0.0.1` | interface the web page listens on; `0.0.0.0` to open it from a tablet on your LAN |
 | `--port` | `8642` | port of the web page |
+| `--no-market` | off | turns off the Mining page's prices: no requests to UEX Corp |
 
 ## Using it from an iPad or tablet
 
@@ -238,11 +263,15 @@ Each document is also available in Italian (`*.it.md`).
 - **What it reads:** the telemetry the game sends on your PC: vitals, location, ship, weapons, credit balance,
   player handle, and debug statistics if you turn them on.
 - **Where it goes:** only to the dashboard page, on your PC or on a device on your local network if you start
-  with `--host 0.0.0.0`. Nothing is sent to the internet, collected or shared.
+  with `--host 0.0.0.0`. No telemetry is sent to the internet, collected or shared.
 - **What it keeps:** the latest frame and the last 50 events, in memory only. Nothing is written to disk
   except your `.passphrase` file. Everything is gone when you stop the server.
 - **External requests:** the page loads Bootstrap from `cdn.jsdelivr.net` and fonts from Google Fonts, so
   those services see your IP address. No telemetry is sent to them.
+- **Ore prices:** for the Mining page the server downloads public price tables from the UEX Corp API
+  (`api.uexcorp.uk`), keeps them in memory for up to 30 minutes and filters them on your PC. UEX sees your IP
+  address and which ore you look up, never your location, handle, cargo or any telemetry. Your cargo list stays
+  in the browser. `--no-market` turns these requests off.
 - **Commands:** the dashboard sends a command to the game only when you click its button. Telemetry updates
   never trigger a command on their own.
 

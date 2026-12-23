@@ -21,10 +21,10 @@ Non ci sono framework web né build del frontend.
 
 | File | Ruolo |
 |---|---|
-| `server.py` | sorgenti dati (live e demo), hub, server HTTP |
+| `server.py` | sorgenti dati (live e demo), hub, server HTTP, tramite verso i prezzi di UEX Corp (`Market`) |
 | `static/index.html` | struttura dei pannelli (Bootstrap 5.3 da CDN) |
 | `static/style.css` | tema PiP/MFD: colori, pannelli ad angoli tagliati, barre, spie, bussola |
-| `static/app.js` | connessione SSE, rendering dei pannelli, pannello comandi |
+| `static/app.js` | connessione SSE, rendering dei pannelli, pannello comandi, modalità pagina, pagina Mining |
 | `proto/` | `.proto` dello SDK, da copiare a mano (esclusi da git) |
 | `_generated/` | codice Python generato da `protoc` all'avvio (escluso da git) |
 | `.passphrase` | passphrase del gioco (esclusa da git) |
